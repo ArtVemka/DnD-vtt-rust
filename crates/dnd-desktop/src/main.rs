@@ -788,7 +788,7 @@ fn open_context_window(
     bridge: &str,
     title: String,
     context: Value,
-) -> Value {
+) -> Result<Value, String> {
     let id = uuid::Uuid::new_v4().to_string();
     state.contexts.lock().unwrap().insert(id.clone(), context);
 
@@ -810,8 +810,8 @@ fn open_context_window(
                 .build()
         });
     match built {
-        Ok(_) => json!({ "ok": true }),
-        Err(error) => fail(error.to_string()),
+        Ok(w) => { let _ = w; Ok(json!({ "ok": true })) }
+        Err(error) => Err(error.to_string()),
     }
 }
 
@@ -827,7 +827,7 @@ fn window_context(state: State<'_, AppState>, id: String) -> Value {
 }
 
 #[tauri::command]
-fn sheet_open_window(app: tauri::AppHandle, state: State<'_, AppState>, request: Value) -> Value {
+async fn sheet_open_window(app: tauri::AppHandle, state: State<'_, AppState>, request: Value) -> Result<Value, String> {
     let mut context = request.clone();
     let is_dm = context.get("role").and_then(Value::as_str) == Some("dm");
     if is_dm {
@@ -854,7 +854,7 @@ fn sheet_open_window(app: tauri::AppHandle, state: State<'_, AppState>, request:
 }
 
 #[tauri::command]
-fn journal_open_window(app: tauri::AppHandle, state: State<'_, AppState>, request: Value) -> Value {
+async fn journal_open_window(app: tauri::AppHandle, state: State<'_, AppState>, request: Value) -> Result<Value, String> {
     let mut context = request.clone();
     context["playerId"] = json!("dm");
     if let Some(host) = state.host.lock().unwrap().as_ref() {
