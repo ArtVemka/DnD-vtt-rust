@@ -2994,6 +2994,12 @@ let chosenSheetId = null;
         whisper.addEventListener('click', () => dndsuWhisperItem(card));
         actions.appendChild(whisper);
 
+        const toNotes = el('button', 'btn btn--tiny btn--ghost', 'В заметки');
+        toNotes.type = 'button';
+        toNotes.title = 'Добавить карточку предмета в заметки приключения';
+        toNotes.addEventListener('click', () => dndsuItemToNotes(card));
+        actions.appendChild(toNotes);
+
         const toInventory = el('button', 'btn btn--tiny btn--ghost', 'В инвентарь');
         toInventory.type = 'button';
         toInventory.title = 'Положить предмет на общий склад партии';
@@ -3143,6 +3149,26 @@ let chosenSheetId = null;
   /** Ссылка на карточку: та, что открыл пользователь. */
   function dndsuCardUrl() {
     return dndsuState.selectedUrl || '';
+  }
+
+  /** Карточка предмета уходит заметкой в приключение. */
+  async function dndsuItemToNotes(card) {
+    const meta = [
+      card.category,
+      card.rarity,
+      card.attunement && 'Требует настройки',
+      card.price
+    ].filter(Boolean).join(', ');
+    const description = String(card.description || '').trim();
+    const result = await emitAck('addAdventureNote', {
+      title: card.title_ru || 'Предмет',
+      text: meta ? meta + '\n' + description : description,
+      sourceId: 'dndsu'
+    });
+    if (!result || !result.ok) {
+      return toast((result && result.error) || 'Не удалось добавить заметку', 'error');
+    }
+    toast('Заметка добавлена в приключение');
   }
 
   async function dndsuAddToBestiary(card) {
@@ -4308,6 +4334,34 @@ let chosenSheetId = null;
     toast(`Встреча: ${created.length} фишек. Инициатива брошена.`, 'ok');
   }
 
+  /** Кнопка «+ Заметка» в разделе заметок приключения. */
+  function makeAddNoteButton() {
+    const add = el('button', 'btn btn--tiny', '+ Заметка');
+    add.type = 'button';
+    add.title = 'Добавить заметку в приключение';
+    add.addEventListener('click', async () => {
+      const answer = await modal({
+        title: 'Новая заметка',
+        message: 'Заметку увидит только мастер и те, кому он её покажет.',
+        fields: [
+          { key: 'title', label: 'Заголовок' },
+          { key: 'text', label: 'Текст', type: 'textarea' }
+        ],
+        confirmLabel: 'Добавить'
+      });
+      if (!answer) return;
+      const result = await emitAck('addAdventureNote', {
+        title: String(answer.title || '').trim(),
+        text: String(answer.text || '').trim(),
+        sourceId: ''
+      });
+      if (!result || !result.ok) {
+        return toast((result && result.error) || 'Не удалось добавить заметку', 'error');
+      }
+    });
+    return add;
+  }
+
   function fillAdventureSections(panel, adventure, query) {
     for (const old of panel.querySelectorAll('.adv-section')) old.remove();
     const needle = query.toLowerCase();
@@ -4318,7 +4372,18 @@ let chosenSheetId = null;
       const visible = needle
         ? items.filter((item) => searchText(item).includes(needle))
         : items;
-      if (!visible.length) continue;
+      if (!visible.length) {
+        // Раздел заметок нужен и пустым: кнопка «+ Заметка» и есть способ
+        // создать первую запись, а показывать пустой список нечего.
+        if (section.key === 'notes' && !needle) {
+          const block = el('section', 'adv-section');
+          block.appendChild(el('h3', 'adv-section__title',
+            section.icon + ' ' + section.label));
+          block.appendChild(makeAddNoteButton());
+          panel.appendChild(block);
+        }
+        continue;
+      }
       // Одинаковые названия схлопываются в одну группу: вместо двадцати
       // одинаковых карточек «Кобольд» мастер видит одну с пометкой «×20».
       const grouped = groupByName(visible);
@@ -4337,6 +4402,7 @@ let chosenSheetId = null;
         ? `${section.icon} ${section.label} · ${total}`
         : `${section.icon} ${section.label} · ${grouped.length} ${plural(grouped.length, section.one, section.few, section.many)} из ${total}`;
       block.appendChild(el('h3', 'adv-section__title', title));
+      if (section.key === 'notes') block.appendChild(makeAddNoteButton());
       for (const group of grouped) block.appendChild(renderAdventureGroup(section, group));
       panel.appendChild(block);
     }
