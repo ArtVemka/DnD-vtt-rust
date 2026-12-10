@@ -1,4 +1,4 @@
-//! Connection helpers from `server/socket.js`: grid equality, loopback check,
+//! Connection helpers from `server/socket.js`: grid equality,
 //! game-time arithmetic, constant-time secret compare, name sanitizing.
 
 use dnd_core::sheet::{LIMITS, sanitize_text};
@@ -19,15 +19,6 @@ pub fn same_grid(before: &Value, after: &Value) -> bool {
     ]
     .iter()
     .all(|key| before.get(*key) == after.get(*key))
-}
-
-/// `isLoopbackAddress`. Only literal loopback forms are accepted.
-pub fn is_loopback_address(address: &str) -> bool {
-    address == "127.0.0.1"
-        || address == "::1"
-        || address == "::ffff:127.0.0.1"
-        || address.starts_with("127.")
-        || address.starts_with("::ffff:127.")
 }
 
 /// Hours of in-game time between two `{day, hour}` points.
@@ -89,19 +80,6 @@ mod tests {
             &json!({"enabled": true, "cell": 47, "columns": 0})
         ));
         assert!(!same_grid(&a, &Value::Null));
-    }
-
-    #[test]
-    fn loopback_forms() {
-        assert!(is_loopback_address("127.0.0.1"));
-        assert!(is_loopback_address("127.0.0.2"));
-        assert!(is_loopback_address("::1"));
-        assert!(is_loopback_address("::ffff:127.0.0.1"));
-        assert!(!is_loopback_address("192.168.1.5"));
-        assert!(!is_loopback_address("128.0.0.1"));
-        // JS accepts anything starting with "127."; addresses here are IPs.
-        assert!(is_loopback_address("127.example.com"));
-        assert!(!is_loopback_address(""));
     }
 
     #[test]
