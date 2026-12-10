@@ -11,23 +11,59 @@ pub mod table;
 use std::sync::Arc;
 
 use axum::Router;
-use axum::extract::{Path, State};
-use axum::http::{StatusCode, header};
+use axum::extract::{Path, Request, State};
+use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use serde_json::{Value, json};
-use tower_http::cors::CorsLayer;
+use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::ServeDir;
 
 use table::Table;
 
+/// Единственные источники, которым разрешено общаться со столом из браузера:
+/// окна Tauri (главное, журнал, лист). `CorsLayer::permissive()` открывал стол
+/// любой webpage: она могла просканировать 127.0.0.1:32100..32164, войти
+/// анонимным игроком без ключа и читать чат и карту. Origin-guard ниже проверяет
+/// заголовок и на websocket-upgrade, где CORS не работает.
+pub const ALLOWED_ORIGINS: [&str; 2] = ["http://tauri.localhost", "https://tauri.localhost"];
+
+fn origin_allowed(value: &str) -> bool {
+    ALLOWED_ORIGINS.contains(&value)
+}
+
+async fn origin_guard(req: Request, next: axum::middleware::Next) -> Response {
+    let allowed = match req.headers().get(header::ORIGIN) {
+        None => true,
+        Some(value) => value
+            .to_str()
+            .map(origin_allowed)
+            .unwrap_or(false),
+    };
+    if allowed {
+        next.run(req).await
+    } else {
+        StatusCode::FORBIDDEN.into_response()
+    }
+}
+
 pub fn create_app(table: Arc<Table>, static_dir: &str) -> Router {
+    let cors = CorsLayer::new()
+        .allow_origin(
+            ALLOWED_ORIGINS
+                .iter()
+                .map(|origin| origin.parse().expect("валидный Origin"))
+                .collect::<Vec<_>>(),
+        )
+        .allow_methods([Method::GET, Method::POST])
+        .allow_headers(Any);
     Router::new()
         .route("/", get(root))
         .route("/api/info", get(info))
         .route("/files/{name}", get(files))
         .fallback_service(ServeDir::new(static_dir))
-        .layer(CorsLayer::permissive())
+        .layer(axum::middleware::from_fn(origin_guard))
+        .layer(cors)
         .with_state(table)
 }
 
@@ -85,6 +121,21 @@ async fn files(State(table): State<Arc<Table>>, Path(name): Path<String>) -> Res
         )
             .into_response(),
         Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_tauri_origins_pass() {
+        assert!(origin_allowed("http://tauri.localhost"));
+        assert!(origin_allowed("https://tauri.localhost"));
+        assert!(!origin_allowed("https://evil.com"));
+        assert!(!origin_allowed("http://localhost:3000"));
+        assert!(!origin_allowed("http://tauri.localhost.evil.com"));
+        assert!(!origin_allowed(""));
     }
 }
 

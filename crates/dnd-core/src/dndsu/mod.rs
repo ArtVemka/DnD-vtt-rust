@@ -261,6 +261,22 @@ pub fn search_local(cache: &DndsuCache, category: Category, query: &str, include
     out
 }
 
+/// Строгая проверка адреса dnd.su. Префиксный `starts_with("https://dnd.su")`
+/// пропускал `https://dnd.su.evil.com` и `https://dnd.su@evil.com` (userinfo до @),
+/// то есть запрос уходил на чужой сервер от имени нашего клиента.
+/// Требуем scheme https, хост `dnd.su` или `www.dnd.su` и пустой userinfo.
+pub fn is_dndsu_url(url: &str) -> bool {
+    match url::Url::parse(url) {
+        Ok(parsed) => {
+            parsed.scheme() == "https"
+                && matches!(parsed.host_str(), Some("dnd.su") | Some("www.dnd.su"))
+                && parsed.username().is_empty()
+                && parsed.password().is_none()
+        }
+        Err(_) => false,
+    }
+}
+
 /// Карточка монстра: из кеша или с сайта.
 pub async fn get_monster(client: &Client, cache: &DndsuCache, url: &str) -> DndsuResult<Value> {
     get_card(client, cache, Category::Bestiary, url, parse_monster_card, "монстра").await
@@ -279,7 +295,7 @@ async fn get_card(
     parser: fn(&str) -> Result<Value, parse::ParseError>,
     kind: &str,
 ) -> DndsuResult<Value> {
-    if !url.starts_with(BASE_URL) {
+    if !is_dndsu_url(url) {
         return Err(DndsuError::BadUrl(url.to_string()));
     }
     let Some(id) = card_id_from_url(url, category.slug()) else {
@@ -558,6 +574,21 @@ mod tests {
     fn extract_formula_from_russian_text() {
         assert_eq!(extract_first_formula("Попадание: 5 (1к6 + 2) рубящего урона."), "1d6+2");
         assert_eq!(extract_first_formula("Без броска"), "");
+    }
+
+    #[test]
+    fn url_check_rejects_lookalike_hosts() {
+        assert!(is_dndsu_url("https://dnd.su/bestiary/4-goblin/"));
+        assert!(is_dndsu_url("https://dnd.su/items/2558-potion-of-healing/"));
+        assert!(is_dndsu_url("https://www.dnd.su/bestiary/4/"));
+        // Поддомен-обманка и userinfo до @: хост не dnd.su.
+        assert!(!is_dndsu_url("https://dnd.su.evil.com/bestiary/4/"));
+        assert!(!is_dndsu_url("https://dnd.su@evil.com/bestiary/4/"));
+        assert!(!is_dndsu_url("https://evil.com/bestiary/4/"));
+        assert!(!is_dndsu_url("http://dnd.su/bestiary/4/"));
+        assert!(!is_dndsu_url("https://user:pass@dnd.su/bestiary/4/"));
+        assert!(!is_dndsu_url("https://dnd.su.evil.com"));
+        assert!(!is_dndsu_url("not a url"));
     }
 
     #[test]
