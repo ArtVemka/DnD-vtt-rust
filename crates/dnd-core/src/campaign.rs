@@ -256,6 +256,15 @@ impl CampaignStore {
         })
     }
 
+    /// Корень дискового кеша: `<dataDir>/cache`. Кампании лежат в
+    /// `<dataDir>/campaigns`, так что кеш — соседний каталог.
+    pub fn cache_root(&self) -> PathBuf {
+        self.root_dir
+            .parent()
+            .map(|parent| parent.join("cache"))
+            .unwrap_or_else(|| self.root_dir.join(".cache"))
+    }
+
     pub fn dir_for(&self, campaign_id: &str) -> Result<PathBuf> {
         if !valid_campaign_id(campaign_id) {
             return Err(CampaignError::message(

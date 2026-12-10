@@ -2016,7 +2016,11 @@
       // Монстра из справочника можно перетащить прямо на карту. Координаты
       // считаем по подложке: фишка встанет туда, где отпустили мышь.
       stage.addEventListener('dragover', (event) => {
-        if (!event.dataTransfer || ![...event.dataTransfer.types].includes('application/x-dnd-actor')) return;
+        if (!event.dataTransfer) return;
+        const types = [...event.dataTransfer.types];
+        const monsterDrag = types.includes('application/x-dnd-actor')
+          || types.includes('application/x-dndsu-monster');
+        if (!monsterDrag) return;
         if (this.role !== 'dm' || this.surface.hidden) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'copy';
@@ -2026,6 +2030,17 @@
       stage.addEventListener('drop', (event) => {
         stage.classList.remove('is-dropping');
         if (this.role !== 'dm' || this.surface.hidden) return;
+        const types = event.dataTransfer ? [...event.dataTransfer.types] : [];
+        if (types.includes('application/x-dndsu-monster')) {
+          const url = event.dataTransfer.getData('application/x-dndsu-monster');
+          if (!url) return;
+          event.preventDefault();
+          const point = this.mapPoint(event);
+          if (this.handlers.onDropDndsuMonster) {
+            this.handlers.onDropDndsuMonster(url, point.x, point.y);
+          }
+          return;
+        }
         const name = event.dataTransfer && (
           event.dataTransfer.getData('application/x-dnd-actor')
           || event.dataTransfer.getData('text/plain')

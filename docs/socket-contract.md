@@ -338,6 +338,20 @@
 | `setAdventureGroupStatblock` | `{ name, statblock, create? }` | dm | `statblock` группе; при `create` создаёт запись | `D→adventureUpdated` | `Не указано название персонажа`; `В приключении нет персонажа с таким названием`; `В приключении уже слишком много персонажей` |
 | `createTokenFromAdventureActor` | `{ name, mapType?, mapId?, count? 1..20, x?, y? }`, ack | dm | до `count` скрытых фишек сеткой 3×N | `tokenCreated` по каждой | `Это действие доступно только ДМ`; `Не указано название персонажа`; `В кампании нет приключения`; `Слишком много фишек на столе`; `В приключении нет такого персонажа`; `Лимит фишек на столе уже достигнут` |
 
+### Справочник dnd.su (`handlers/dndsu.rs`)
+
+Кеш индексов и карточек лежит в `<dataDir>/cache/dndsu/`. При отсутствии сети
+обработчики отдают кеш с пометкой; ошибки парсинга и сети возвращаются по-русски.
+
+| Событие | payload | ack | доступ | поведение |
+|---|---|---|---|---|
+| `dndsu_search` | `{ category:'bestiary'\|'items', query?, includeHomebrew? }` | `{ ok, entries[], fromCache, note? }` | все | поиск по локальному индексу; если кеш пуст, тянет индекс с сайта |
+| `dndsu_refresh_index` | `{ category, includeHomebrew? }` | `{ ok, count, fromCache, note? }` | все | скачивает индексы `https://dnd.su/{bestiary,items}/` и homebrew-разделы |
+| `dndsu_get_monster` | `{ url }` | `{ ok, card }` | все | карточка монстра из кеша или с сайта |
+| `dndsu_get_item` | `{ url }` | `{ ok, card }` | все | карточка предмета |
+| `dndsu_add_to_bestiary` | `{ url }` | `{ ok, name }` \| ошибка | dm | NPC в приключении со статблоком dnd.su, дедуп по имени | `D→adventureUpdated` |
+| `dndsu_import_monster_to_scene` | `{ url, x?, y?, count? 1..20, mapType?, mapId?, spawnOnMap? }` | `{ ok, card }` \| ошибка | dm | до `count` скрытых фишек с ХП/КД/размером и статблоком; арт монстра кладётся в `/files/` кампании | `D→tokenCreated` по каждой |
+
 ---
 
 ## 3. Исходящие события

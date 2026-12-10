@@ -1154,6 +1154,13 @@ impl RoomState {
         {
             result["emote"] = emote;
         }
+        // Статблок монстра из справочника едет вместе с фишкой.
+        if let Some(statblock) = token.get("statblock").filter(|value| value.is_object()) {
+            let normalized = sheet::normalize_statblock(statblock);
+            if !normalized.is_null() {
+                result["statblock"] = normalized;
+            }
+        }
         let concentration = js_trim(
             token.get("concentration").unwrap_or(&Value::Null),
             LIMITS.max_concentration_length,

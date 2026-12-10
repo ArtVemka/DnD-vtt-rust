@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="styles/10-perf-mode.css" />
     <link rel="stylesheet" href="styles/11-authentic.css" />
     <link rel="stylesheet" href="styles/12-reference.css" />
+    <link rel="stylesheet" href="styles/13-dndsu.css" />
   </head>
   <body>
     <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
@@ -391,6 +392,11 @@
                     aria-label="Приключение" title="Приключение (только ДМ)">
               <span class="tabs__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-map"/></svg></span><span class="tabs__label">Приключение</span>
             </button>
+            <button class="tabs__btn tabs__btn--gap" data-tab="dndsu" type="button" role="tab"
+                    id="tabbtn-dndsu" aria-controls="tab-dndsu"
+                    aria-selected="false" tabindex="-1" title="Справочник dnd.su">
+              <span class="tabs__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-tome"/></svg></span><span class="tabs__label">Справочник</span>
+            </button>
           </div>
           <div class="panel panel--tab is-active" id="tab-chat" role="tabpanel"
                aria-labelledby="tabbtn-chat" tabindex="0"></div>
@@ -406,6 +412,8 @@
                aria-labelledby="tabbtn-surface" tabindex="0"></div>
           <div class="panel panel--tab" id="tab-adventure" role="tabpanel"
                aria-labelledby="tabbtn-adventure" tabindex="0"></div>
+          <div class="panel panel--tab" id="tab-dndsu" role="tabpanel"
+               aria-labelledby="tabbtn-dndsu" tabindex="0"></div>
         </aside>
       </div>
     </section>
