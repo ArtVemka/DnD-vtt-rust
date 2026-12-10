@@ -22,7 +22,6 @@
 
 **Персонажи и контент**
 - листы персонажей, статблоки, бестиарий;
-- импорт приключений из Foundry VTT (JSON и ZIP);
 - кампании с автосохранением, резервными копиями, экспортом и восстановлением;
 - справочник НИПов и заметки партии.
 
@@ -125,7 +124,6 @@ cargo run -p dnd-server                      # печатает LISTENING 127.0.
 crates/dnd-core       модель, правила, кубики, хранилище кампаний
 crates/dnd-server     axum + socketioxide, состояние стола, раздача renderer/
 crates/dnd-desktop    Tauri 2: окно, трей, мост window.desktop, iroh, Discord
-crates/dnd-importer   импорт приключений Foundry VTT
 renderer/             веб-слой, общий с Electron-версией
 fixtures/             эталонные данные, снятые с JS-реализации
 tools/                сборка портативной версии, скриншоты, проверки

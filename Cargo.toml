@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/dnd-core", "crates/dnd-importer", "crates/dnd-server", "crates/dnd-desktop"]
+members = ["crates/dnd-core", "crates/dnd-server", "crates/dnd-desktop"]
 
 [workspace.package]
 version = "0.2.0"

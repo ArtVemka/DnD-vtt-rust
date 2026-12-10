@@ -60,9 +60,6 @@
     openSheetWindow: (request) => call('sheet_open_window', { request }),
     openJournalWindow: (request) => call('journal_open_window', { request }),
 
-    pickAdventureFile: () => call('adventure_pick_file'),
-    inspectAdventure: (filePath) => call('adventure_inspect', { filePath }),
-    importAdventure: (filePath, include) => call('adventure_import', { filePath, include }),
 
     onCampaignSaved: (callback) => listen('campaign-saved', callback),
     onCampaignError: (callback) => listen('campaign-error', callback),
