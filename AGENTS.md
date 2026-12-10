@@ -20,6 +20,7 @@
 3. **Паритет кубиков:** `dnd-core/dice.rs` и `renderer/dice.js` обязаны выдавать идентичный результат на `fixtures/dice.json` (проверять тестом `dice_parity`).
 4. **Приключение:** вкладку «Приключение», событие `importSrd` (SRD-бестиарий) и `dnd-core::sheet::normalize_adventure` — часть продукта, не удалять.
 5. **Обязательные проверки:** `cargo test` и `cargo check --workspace`.
+6. **Пересборка портативной сборки:** после любого изменения, влияющее на результат (код Rust или `renderer/`), пересобери порт: `cargo build --release -p dnd-desktop`, затем синхронизируй `dist/DnD-Table-0.2.0-portable/` (`DnD Table.exe` из `target/release/dnd-desktop.exe`, `WebView2Loader.dll`, папка `renderer/` целиком) и пересобери `dist/DnD-Table-0.2.0-portable.zip` **без папки `data/`** (там пользовательские кампании). Пользователь тестирует изменения только через портативную сборку.
 
 ---
 
