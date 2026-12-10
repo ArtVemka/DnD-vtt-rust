@@ -3276,6 +3276,14 @@ let chosenSheetId = null;
     refresh.title = 'Скачать свежий индекс с dnd.su';
     refresh.addEventListener('click', dndsuRefresh);
     controls.appendChild(refresh);
+
+    // Свёртывает справочник до иконки: панель уходит в узкую полоску,
+    // клик по иконке вкладки возвращает её обратно.
+    const collapse = el('button', 'btn btn--tiny btn--ghost dndsu-collapse', '▸');
+    collapse.type = 'button';
+    collapse.title = 'Свернуть справочник до иконки';
+    collapse.addEventListener('click', () => setPanelCollapsed('right', true));
+    controls.appendChild(collapse);
     head.appendChild(controls);
     panel.appendChild(head);
 
