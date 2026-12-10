@@ -14,7 +14,6 @@ use std::time::Duration;
 
 use dnd_core::campaign::CampaignStore;
 use dnd_core::room::RoomState;
-use dnd_core::sheet::normalize_adventure;
 use dnd_server::create_app;
 use dnd_server::net;
 use dnd_server::table::{Table, create_io};
@@ -72,7 +71,6 @@ struct AppState {
     current: Mutex<Option<Value>>,
     host: Mutex<Option<Host>>,
     contexts: Mutex<HashMap<String, Value>>,
-    adventure_path: Mutex<Option<PathBuf>>,
     presence: presence::Presence,
     p2p_host: Mutex<Option<p2p::Host>>,
     p2p_tunnel: Mutex<Option<p2p::Tunnel>>,
@@ -90,7 +88,6 @@ impl AppState {
             current: Mutex::new(None),
             host: Mutex::new(None),
             contexts: Mutex::new(HashMap::new()),
-            adventure_path: Mutex::new(None),
             presence: presence::Presence::start(),
             p2p_host: Mutex::new(None),
             p2p_tunnel: Mutex::new(None),
@@ -881,204 +878,6 @@ fn journal_open_window(app: tauri::AppHandle, state: State<'_, AppState>, reques
 }
 
 #[tauri::command]
-async fn adventure_pick_file(state: State<'_, AppState>) -> Result<Value, String> {
-    if state.host.lock().unwrap().is_none() {
-        return Ok(fail("Сначала запустите стол."));
-    }
-    let picked = tokio::task::spawn_blocking(|| {
-        rfd::FileDialog::new()
-            .set_title("Выберите файл приключения")
-            .add_filter("Приключения Foundry", &["json", "zip"])
-            .pick_file()
-    })
-    .await
-    .ok()
-    .flatten();
-    let Some(path) = picked else {
-        return Ok(json!({ "ok": false, "canceled": true }));
-    };
-    *state.adventure_path.lock().unwrap() = Some(path.clone());
-    Ok(json!({ "ok": true, "filePath": path.to_string_lossy() }))
-}
-
-#[tauri::command]
-async fn adventure_inspect(state: State<'_, AppState>, file_path: String) -> Result<Value, String> {
-    if state.host.lock().unwrap().is_none() {
-        return Ok(fail("Сначала запустите стол."));
-    }
-    if !path_was_picked(&state, &file_path) {
-        return Ok(fail("Файл нужно выбрать в окне выбора приключения."));
-    }
-    let data = match std::fs::read(&file_path) {
-        Ok(data) => data,
-        Err(error) => return Ok(fail(error.to_string())),
-    };
-    let maps = {
-        let host = state.host.lock().unwrap();
-        let Some(host) = host.as_ref() else {
-            return Ok(fail("Сначала запустите стол."));
-        };
-        let room = host.table.room.lock().unwrap();
-        room.maps.clone()
-    };
-    let context = json!({ "campaignMaps": maps });
-    match dnd_importer::inspect(
-        &dnd_importer::Input {
-            data: &data,
-            path: Some(&file_path),
-        },
-        &context,
-    ) {
-        Ok(preview) => Ok(json!({ "ok": true, "preview": preview })),
-        Err(error) => Ok(fail(error.to_string())),
-    }
-}
-
-fn path_was_picked(state: &AppState, path: &str) -> bool {
-    state
-        .adventure_path
-        .lock()
-        .unwrap()
-        .as_ref()
-        .is_some_and(|picked| picked.to_string_lossy() == path)
-}
-
-#[tauri::command(rename_all = "camelCase")]
-async fn adventure_import(
-    state: State<'_, AppState>,
-    file_path: String,
-    include: Value,
-) -> Result<Value, String> {
-    if state.host.lock().unwrap().is_none() {
-        return Ok(fail("Сначала запустите стол."));
-    }
-    if !path_was_picked(&state, &file_path) {
-        return Ok(fail("Файл нужно выбрать в окне выбора приключения."));
-    }
-    let selected: Vec<Value> = include
-        .as_array()
-        .map(|items| {
-            items
-                .iter()
-                .map(|item| json!(item.as_str().unwrap_or("")))
-                .collect()
-        })
-        .unwrap_or_default();
-    if selected.is_empty() {
-        return Ok(fail("Вы не выбрали ни одного раздела."));
-    }
-    let data = match std::fs::read(&file_path) {
-        Ok(data) => data,
-        Err(error) => return Ok(fail(error.to_string())),
-    };
-
-    let (maps, table, io) = {
-        let host = state.host.lock().unwrap();
-        let Some(host) = host.as_ref() else {
-            return Ok(fail("Сначала запустите стол."));
-        };
-        let maps = host.table.room.lock().unwrap().maps.clone();
-        (maps, host.table.clone(), host.io.clone())
-    };
-
-    let context = json!({ "campaignMaps": maps });
-    let options = json!({ "include": selected });
-    let output = match dnd_importer::run_import(
-        &dnd_importer::Input {
-            data: &data,
-            path: Some(&file_path),
-        },
-        &options,
-        &context,
-    ) {
-        Ok(output) => output,
-        Err(error) => return Ok(fail(error.to_string())),
-    };
-
-    let patch = output.get("patch").cloned().unwrap_or(Value::Null);
-    let report = output.get("report").cloned().unwrap_or(Value::Null);
-
-    let (broadcast_maps, added_tokens, adventure) = {
-        let mut room = table.room.lock().unwrap();
-        let mut next_maps = room.maps.clone();
-        if let Some(slots) = patch.get("maps").and_then(Value::as_object) {
-            for (kind, slot) in slots {
-                next_maps[kind] = room.normalize_map_slot(slot);
-            }
-        }
-        room.maps = next_maps;
-
-        let limit = dnd_core::sheet::LIMITS.max_tokens as usize;
-        let mut added = Vec::new();
-        if let Some(tokens) = patch.get("tokens").and_then(Value::as_array) {
-            for token in tokens {
-                if room.tokens.len() >= limit {
-                    break;
-                }
-                let token = room.normalize_token(token);
-                room.tokens.push(token.clone());
-                added.push(token);
-            }
-        }
-
-        if let Some(adventure) = patch.get("adventure") {
-            room.adventure = Some(normalize_adventure(adventure));
-        }
-        room.campaign["version"] = json!(2);
-
-        let mut broadcast = Vec::new();
-        if let Some(slots) = patch.get("maps").and_then(Value::as_object) {
-            for (kind, slot) in slots {
-                broadcast.push(json!({
-                    "type": kind,
-                    "items": slot.get("items").cloned().unwrap_or(Value::Array(Vec::new())),
-                    "activeId": slot.get("activeId").cloned().unwrap_or(Value::Null),
-                    "activeMap": room.active_map
-                }));
-            }
-        }
-        let adventure = room.adventure.clone();
-        (broadcast, added, adventure)
-    };
-
-    table.mark_dirty();
-    let _ = table.save_if_dirty();
-
-    for message in broadcast_maps {
-        let _ = io
-            .within("table")
-            .except("dm-sockets")
-            .emit("mapUpdated", &message)
-            .await;
-        let _ = io.within("dm-sockets").emit("mapUpdated", &message).await;
-    }
-    for token in added_tokens {
-        let full = {
-            let room = table.room.lock().unwrap();
-            room.token_for_viewer(&token, true)
-        };
-        let _ = io.within("dm-sockets").emit("tokenCreated", &full).await;
-        let visible = table
-            .room
-            .lock()
-            .unwrap()
-            .is_token_visible_to_players(&token);
-        if visible {
-            let player = {
-                let room = table.room.lock().unwrap();
-                room.token_for_viewer(&token, false)
-            };
-            let _ = io
-                .within("table")
-                .except("dm-sockets")
-                .emit("tokenCreated", &player)
-                .await;
-        }
-    }
-
-    Ok(json!({ "ok": true, "report": report, "adventure": adventure }))
-}
-
 fn tray_image() -> tauri::image::Image<'static> {
     tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))
         .expect("embedded tray icon")
@@ -1166,10 +965,7 @@ fn main() {
             shell_open_external,
             window_context,
             sheet_open_window,
-            journal_open_window,
-            adventure_pick_file,
-            adventure_inspect,
-            adventure_import
+            journal_open_window
         ])
         .setup(|app| {
             let window =
