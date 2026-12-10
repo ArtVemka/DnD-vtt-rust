@@ -336,5 +336,9 @@
     window.addEventListener('beforeunload', () => {
       if (socket) socket.disconnect();
     });
-  })();
+  })().catch((error) => {
+    // Без этого окно молча оставалось пустым: например, IPC заблокирован CSP.
+    setStatus('Окно журнала не смогло запуститься: ' + ((error && error.message) || error), 'error');
+    console.error('journal-window', error);
+  });
 })();
