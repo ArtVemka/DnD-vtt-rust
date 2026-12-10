@@ -24,21 +24,21 @@
 :root,
 [data-theme='standart'] {
   /* Сталь и ночь: холодный фон, медный акцент мастера и синий игрока. */
-  --bg: #0b1220;
-  --bg-deep: #070c16;
-  --surface: #111a2b;
-  --surface-2: #17233a;
-  --surface-3: #1b2740;
-  --border: #26385a;
-  --border-strong: #3a527e;
-  --text: #e8edf7;
-  --text-dim: #b9c4d8;
-  --muted: #8a97ae;
+  --bg: #0F0E0D;
+  --bg-deep: #0A0908;
+  --surface: #171513;
+  --surface-2: #201D1A;
+  --surface-3: #2A2622;
+  --border: #2E2924;
+  --border-strong: #3A342C;
+  --text: #EAE4DC;
+  --text-dim: #C2B9AC;
+  --muted: #9A9186;
   --accent: #d07d58;
   --accent-hover: #e0916b;
   --accent-soft: rgba(208, 125, 88, 0.15);
-  --gold: #e8c07a;
-  --danger: #b8473a;
+  --gold: #C89B3C;
+  --danger: #8A2B2B;
   --ok: #6fae5a;
   --sheen: rgba(200, 220, 255, 0.06);
   --hairline: rgba(200, 220, 255, 0.09);
@@ -124,14 +124,15 @@
   --mat-highlight: color-mix(in srgb, var(--text) 14%, transparent);
   --mat-shadow: color-mix(in srgb, var(--bg-deep) 72%, transparent);
   --mat-shadow-soft: color-mix(in srgb, var(--bg-deep) 42%, transparent);
-  --mat-edge: color-mix(in srgb, var(--border-strong) 74%, var(--gold));
+  --mat-edge: color-mix(in srgb, var(--border-strong) 88%, var(--gold) 12%);
   --mat-stud: color-mix(in srgb, var(--gold) 68%, var(--surface));
   --mat-leather: color-mix(in srgb, var(--surface) 72%, var(--bg-deep));
   --mat-leather-2: color-mix(in srgb, var(--surface-2) 76%, var(--bg-deep));
-  /* Дневник бросков — светлая страница на тёмном столе, как вставленный лист. */
-  --mat-paper: #e8d5ad;
-  --mat-paper-ink: #2a1c10;
-  --mat-rule: color-mix(in srgb, #2a1c10 16%, transparent);
+  /* Дневник бросков и карточки: приподнятая тёмная поверхность, а не
+     пергамент. Текст на них светлый. */
+  --mat-paper: #201D1A;
+  --mat-paper-ink: #EAE4DC;
+  --mat-rule: color-mix(in srgb, #EAE4DC 14%, transparent);
   --mat-texture-desk: none;
   --mat-texture-surface: none;
   --mat-texture-button: linear-gradient(180deg, color-mix(in srgb, var(--text) 9%, transparent), transparent 42%, color-mix(in srgb, var(--bg-deep) 20%, transparent));
@@ -166,21 +167,21 @@
 
 /* Лес: прохладная зелень, тёмная хвоя и светлый мох. */
 [data-theme='les'] {
-  --bg: #0d1410;
-  --bg-deep: #070b09;
-  --surface: #141d17;
-  --surface-2: #1b261e;
-  --surface-3: #243127;
-  --border: #2b3c30;
-  --border-strong: #3e5745;
-  --text: #e3ece0;
-  --text-dim: #bccbb8;
-  --muted: #8ba089;
+  --bg: #0F0E0D;
+  --bg-deep: #0A0908;
+  --surface: #171513;
+  --surface-2: #201D1A;
+  --surface-3: #2A2622;
+  --border: #2E2924;
+  --border-strong: #3A342C;
+  --text: #EAE4DC;
+  --text-dim: #C2B9AC;
+  --muted: #9A9186;
   --accent: #6fae5a;
   --accent-hover: #86c46f;
   --accent-soft: rgba(111, 174, 90, 0.16);
-  --gold: #c8b06a;
-  --danger: #c05545;
+  --gold: #C89B3C;
+  --danger: #8A2B2B;
   --ok: #7fbd68;
   --sheen: rgba(210, 240, 200, 0.05);
   --hairline: rgba(210, 240, 200, 0.08);
@@ -192,21 +193,21 @@
 
 /* Магия: чернильный фиолетовый и светящаясь лоза. */
 [data-theme='magiya'] {
-  --bg: #100c18;
-  --bg-deep: #08060f;
-  --surface: #181329;
-  --surface-2: #201a36;
-  --surface-3: #2a2245;
-  --border: #362b57;
-  --border-strong: #4c3d76;
-  --text: #ece6f8;
-  --text-dim: #c6bade;
-  --muted: #9a8cb8;
+  --bg: #0F0E0D;
+  --bg-deep: #0A0908;
+  --surface: #171513;
+  --surface-2: #201D1A;
+  --surface-3: #2A2622;
+  --border: #2E2924;
+  --border-strong: #3A342C;
+  --text: #EAE4DC;
+  --text-dim: #C2B9AC;
+  --muted: #9A9186;
   --accent: #9b7ce8;
   --accent-hover: #b096f2;
   --accent-soft: rgba(155, 124, 232, 0.18);
-  --gold: #d9b44a;
-  --danger: #c0506a;
+  --gold: #C89B3C;
+  --danger: #8A2B2B;
   --ok: #63b6a8;
   --sheen: rgba(220, 210, 255, 0.07);
   --hairline: rgba(220, 210, 255, 0.1);
@@ -218,21 +219,21 @@
 
 /* Океан: глубокая вода, холодный свет и пена. */
 [data-theme='okean'] {
-  --bg: #0a1418;
-  --bg-deep: #050c0f;
-  --surface: #101d22;
-  --surface-2: #17282e;
-  --surface-3: #1f343c;
-  --border: #27414a;
-  --border-strong: #3a5b66;
-  --text: #e0eef1;
-  --text-dim: #b3cdd4;
-  --muted: #83a6b0;
+  --bg: #0F0E0D;
+  --bg-deep: #0A0908;
+  --surface: #171513;
+  --surface-2: #201D1A;
+  --surface-3: #2A2622;
+  --border: #2E2924;
+  --border-strong: #3A342C;
+  --text: #EAE4DC;
+  --text-dim: #C2B9AC;
+  --muted: #9A9186;
   --accent: #4ea3c4;
   --accent-hover: #6bbcd9;
   --accent-soft: rgba(78, 163, 196, 0.16);
-  --gold: #cdb878;
-  --danger: #c9564f;
+  --gold: #C89B3C;
+  --danger: #8A2B2B;
   --ok: #5cb894;
   --sheen: rgba(200, 240, 255, 0.07);
   --hairline: rgba(200, 240, 255, 0.09);
@@ -244,21 +245,21 @@
 
 /* Трактир: тёплое дерево, охра и свечной свет. */
 [data-theme='traktir'] {
-  --bg: #171009;
-  --bg-deep: #0d0805;
-  --surface: #21170e;
-  --surface-2: #2c1f13;
-  --surface-3: #39291a;
-  --border: #4a3520;
-  --border-strong: #6b4c2c;
-  --text: #f3e6cd;
-  --text-dim: #d2bd97;
-  --muted: #a8906d;
+  --bg: #0F0E0D;
+  --bg-deep: #0A0908;
+  --surface: #171513;
+  --surface-2: #201D1A;
+  --surface-3: #2A2622;
+  --border: #2E2924;
+  --border-strong: #3A342C;
+  --text: #EAE4DC;
+  --text-dim: #C2B9AC;
+  --muted: #9A9186;
   --accent: #d08a3c;
   --accent-hover: #e5a25a;
   --accent-soft: rgba(208, 138, 60, 0.18);
-  --gold: #e0b552;
-  --danger: #bf4a3c;
+  --gold: #C89B3C;
+  --danger: #8A2B2B;
   --ok: #79ac4e;
   --sheen: rgba(255, 226, 170, 0.06);
   --hairline: rgba(255, 226, 170, 0.1);
@@ -270,21 +271,21 @@
 
 /* Стимпанк: уголь, латунь и медная патина. */
 [data-theme='par'] {
-  --bg: #14100b;
-  --bg-deep: #090705;
-  --surface: #1c1710;
-  --surface-2: #272016;
-  --surface-3: #342a1c;
-  --border: #4b3a23;
-  --border-strong: #6f5330;
-  --text: #f0e3c8;
-  --text-dim: #ccb68d;
-  --muted: #a68f6b;
+  --bg: #0F0E0D;
+  --bg-deep: #0A0908;
+  --surface: #171513;
+  --surface-2: #201D1A;
+  --surface-3: #2A2622;
+  --border: #2E2924;
+  --border-strong: #3A342C;
+  --text: #EAE4DC;
+  --text-dim: #C2B9AC;
+  --muted: #9A9186;
   --accent: #c98a3c;
   --accent-hover: #e3a552;
   --accent-soft: rgba(201, 138, 60, 0.18);
-  --gold: #e0b45a;
-  --danger: #c14f38;
+  --gold: #C89B3C;
+  --danger: #8A2B2B;
   --ok: #6fae8f;
   --sheen: rgba(255, 220, 160, 0.07);
   --hairline: rgba(255, 220, 160, 0.1);
@@ -295,12 +296,13 @@
 }
 
 :root {
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --shadow: 0 10px 30px var(--shadow-press);
-  /* Основной шрифт: читаемая антиква с кириллицей. Lora лежит рядом с
-     интерфейсом, поэтому одинаково выглядит на Windows и Linux. */
-  --font: "Lora", Constantia, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  /* Функциональный интерфейс: чистый гротеск, системный стек, чтобы
+     кнопки и текст читались быстро. Атмосфера остаётся за Cinzel в
+     заголовках и за материалами панелей. */
+  --font: "Segoe UI", Roboto, Inter, system-ui, "Helvetica Neue", Arial, sans-serif;
   /* Заголовочный шрифт: Cinzel для латиницы и цифр, Cormorant для кириллицы.
      Cinzel не содержит русских букв, поэтому стек сознательно составной. */
   --font-title: "Cinzel", "Cormorant", Constantia, "Palatino Linotype", Georgia, serif;
@@ -360,13 +362,12 @@
   --corner: 0 0;
   --glow: rgba(200, 117, 80, 0.35);
   --panel-shadow: 0 10px 30px var(--shadow-press);
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --title-glow: none;
   --title-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-  /* Основной шрифт: читаемая антиква с кириллицей. Lora лежит рядом с
-     интерфейсом, поэтому одинаково выглядит на Windows и Linux. */
-  --font: "Lora", Constantia, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  /* Функциональный интерфейс: чистый гротеск, системный стек. */
+  --font: "Segoe UI", Roboto, Inter, system-ui, "Helvetica Neue", Arial, sans-serif;
   /* Заголовочный шрифт: Cinzel для латиницы и цифр, Cormorant для кириллицы.
      Cinzel не содержит русских букв, поэтому стек сознательно составной. */
   --font-title: "Cinzel", "Cormorant", Constantia, "Palatino Linotype", Georgia, serif;
@@ -392,8 +393,8 @@
   --corner: 10px;
   --glow: rgba(111, 174, 90, 0.32);
   --panel-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(111, 174, 90, 0.06);
-  --radius: 14px 6px 14px 6px;
-  --radius-sm: 9px 5px 9px 5px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --title-glow: 0 0 14px rgba(111, 174, 90, 0.35);
   --title-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
   --title-weight: 600;
@@ -404,7 +405,7 @@
    тусклые искры, заголовок мерцает. */
 [data-theme='magiya'] {
   --frame: 1px solid;
-  --frame-inner: 0 0 0 3px rgba(155, 124, 232, 0.12);
+  --frame-inner: 0 0;
   --corner: 14px;
   --glow: rgba(155, 124, 232, 0.55);
   --panel-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 22px rgba(155, 124, 232, 0.12);
@@ -426,8 +427,8 @@
   --glow: rgba(78, 163, 196, 0.4);
   --panel-shadow: 0 12px 34px var(--shadow-press), inset 0 1px 0 rgba(120, 210, 240, 0.12);
   /* Отполированный камень не ideal-круг: сплюснутые, чуть разные углы. */
-  --radius: 18px 9px 18px 9px;
-  --radius-sm: 12px 7px 12px 7px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --title-glow: 0 0 14px rgba(78, 163, 196, 0.4);
   --title-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
   /* Океан: светло и просторно. */
@@ -438,13 +439,13 @@
 /* Трактир: дерево и свечи. Рамка толще и теплее, углы срезаны, фон мерцает
    неровным светом, будто пламя. */
 [data-theme='traktir'] {
-  --frame: 2px solid;
-  --frame-inner: 0 0 0 2px rgba(208, 138, 60, 0.14);
+  --frame: 1px solid;
+  --frame-inner: 0 0;
   --corner: 4px;
   --glow: rgba(208, 138, 60, 0.45);
   --panel-shadow: 0 14px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(224, 181, 82, 0.08);
-  --radius: 4px;
-  --radius-sm: 3px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --title-glow: 0 0 12px rgba(224, 181, 82, 0.35);
   --title-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
   /* Трактир: плотно и весомо, как надпись на вывеске. */
@@ -454,14 +455,14 @@
 
 /* Стимпанк: латунная пластина с заклёпками, пар и медленный ход машины. */
 [data-theme='par'] {
-  --frame: 2px solid;
-  --frame-inner: 0 0 0 3px rgba(201, 138, 60, 0.12);
+  --frame: 1px solid;
+  --frame-inner: 0 0;
   --corner: 10px;
   --glow: rgba(224, 168, 70, 0.45);
   --panel-shadow: 0 14px 34px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(224, 168, 70, 0.08);
   /* Латунная пластина: уголок срезан под штамповку, а не выточен ровно. */
-  --radius: 9px 4px 9px 4px;
-  --radius-sm: 6px 3px 6px 3px;
+  --radius: 6px;
+  --radius-sm: 4px;
   --title-glow: 0 0 14px rgba(224, 168, 70, 0.35);
   --title-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
   --title-weight: 700;

@@ -116,8 +116,10 @@ body {
   background-image: var(--mat-texture-accent), var(--mat-texture-button);
   background-blend-mode: normal, soft-light;
   border-color: color-mix(in srgb, var(--accent) 68%, var(--mat-edge));
-  color: var(--mat-paper-ink);
-  text-shadow: 0 1px 0 var(--mat-highlight);
+  /* Металл кнопки остаётся золотым, текст на нём тёмный: пергаментный
+     токен --mat-paper-ink теперь светлый и для кнопки не годится. */
+  color: #12100E;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.18);
   box-shadow:
     inset 0 1px 0 var(--mat-highlight),
     inset 0 -2px 0 var(--mat-shadow-soft),
@@ -669,9 +671,17 @@ html[data-perf='on'] .field__input {
 
 /* ------------------------------------------------------------ Стол */
 
-/* Бумажное волокно поверх всего окна спорит с плоскими панелями. */
+/* Зерно поверх всего окна: 2.5% шума делает поверхности матовыми, как
+   кожа или сланец, вместо плоского цифрового серого. data-uri проходит
+   CSP (img-src 'self' data:). */
 body::after {
-  content: none;
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
 body {
@@ -961,8 +971,8 @@ body {
 
 [data-theme] .map-tool {
   width: auto;
-  min-width: 58px;
-  height: 48px;
+  min-width: 46px;
+  height: 42px;
   flex-direction: column;
   gap: 3px;
   padding: 5px 8px 6px;

@@ -5,66 +5,23 @@
  * ================================================================== */
 
 [data-theme] {
-  --ref-paper: #ead8b0;
-  --ref-paper-2: #d6bb85;
-  --ref-ink: #241407;
-  --ref-ink-dim: #4a3318;
-  --ref-wood: #1a1009;
-  --ref-wood-2: #2c1b10;
-  --ref-wood-top: color-mix(in srgb, var(--ref-wood-2) 55%, #000);
-  --ref-wood-deep: color-mix(in srgb, var(--ref-wood) 55%, #000);
-  --ref-wood-hi: color-mix(in srgb, var(--ref-wood-2) 82%, var(--ref-gold));
-  --ref-gold: #c9a45e;
-  --ref-gold-2: #e7cb92;
+  /* Obsidian: все темы тёмные, тема проявляется только акцентом.
+     Пергамент заменён приподнятой поверхностью, дерево — обсидианом. */
+  --ref-paper: #201D1A;
+  --ref-paper-2: #2A2622;
+  --ref-ink: #EAE4DC;
+  --ref-ink-dim: #9A9186;
+  --ref-wood: #0F0E0D;
+  --ref-wood-2: #171513;
+  --ref-wood-top: #171513;
+  --ref-wood-deep: #0A0908;
+  --ref-wood-hi: #1B1916;
+  --ref-gold: #C89B3C;
+  --ref-gold-2: #E3C889;
 }
 
-[data-theme='standart'] {
-  --ref-paper: #e8d7b2;
-  --ref-paper-2: #cfb684;
-  --ref-gold: #c7a566;
-  --ref-wood: #0d1420;
-  --ref-wood-2: #1a2434;
-}
-
-[data-theme='les'] {
-  --ref-paper: #e3dbb2;
-  --ref-paper-2: #c9bd88;
-  --ref-gold: #b9a45e;
-  --ref-wood: #0b130d;
-  --ref-wood-2: #17231a;
-}
-
-[data-theme='magiya'] {
-  --ref-paper: #e6d6c8;
-  --ref-paper-2: #cdb7a5;
-  --ref-gold: #c8a878;
-  --ref-wood: #100b18;
-  --ref-wood-2: #1d1530;
-}
-
-[data-theme='okean'] {
-  --ref-paper: #dcd8bc;
-  --ref-paper-2: #bfb995;
-  --ref-gold: #b7a97a;
-  --ref-wood: #07141a;
-  --ref-wood-2: #0f242d;
-}
-
-[data-theme='traktir'] {
-  --ref-paper: #ead8b0;
-  --ref-paper-2: #d6bb85;
-  --ref-gold: #d0a962;
-  --ref-wood: #1a1009;
-  --ref-wood-2: #2c1b10;
-}
-
-[data-theme='par'] {
-  --ref-paper: #e4d0a4;
-  --ref-paper-2: #cbb07a;
-  --ref-gold: #c9a05a;
-  --ref-wood: #16110a;
-  --ref-wood-2: #271c11;
-}
+/* Светлые переопределения тем убраны: общая obsidian-поверхность у всех
+   тем, индивидуальность остаётся за --accent из 01-tokens.css. */
 
 /* ------------------------------------------------------------- Стол */
 
@@ -119,11 +76,10 @@ body {
       transparent 2px 9px
     ),
     linear-gradient(180deg, var(--ref-wood-hi), var(--ref-wood) 72%, var(--ref-wood-deep));
-  border-bottom: 1px solid color-mix(in srgb, var(--ref-gold) 70%, #000);
+  border-bottom: 1px solid #2E2924;
   box-shadow:
-    0 1px 0 rgba(255, 226, 170, 0.14),
-    0 2px 0 #090502,
-    0 10px 26px rgba(0, 0, 0, 0.6);
+    0 1px 0 rgba(255, 255, 255, 0.03),
+    0 10px 26px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme] .topbar::after {
@@ -136,10 +92,10 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    var(--ref-gold),
+    color-mix(in srgb, var(--ref-gold) 55%, transparent),
     transparent
   );
-  opacity: 0.7;
+  opacity: 0.35;
   pointer-events: none;
 }
 
@@ -186,13 +142,11 @@ body {
     background:
       radial-gradient(120% 160% at 50% 0%, rgba(255, 226, 170, 0.14), transparent 60%),
       linear-gradient(180deg, var(--ref-wood-2), var(--ref-wood-deep));
-    border: 1px solid color-mix(in srgb, var(--ref-gold) 78%, #000);
-    border-radius: 4px 4px 16px 16px / 4px 4px 10px 10px;
+    border: 1px solid #2E2924;
+    border-radius: 6px;
     box-shadow:
-      inset 0 0 0 1px rgba(0, 0, 0, 0.65),
-      0 0 0 3px rgba(9, 5, 2, 0.75),
-      0 0 18px rgba(201, 164, 94, 0.22),
-      0 8px 18px rgba(0, 0, 0, 0.55);
+      inset 0 1px 0 rgba(255, 255, 255, 0.03),
+      0 8px 18px rgba(0, 0, 0, 0.45);
     font-family: var(--font-title);
     font-size: 13px;
     letter-spacing: 0.04em;
@@ -211,14 +165,13 @@ body {
 }
 
 #role-badge {
-  background: linear-gradient(180deg, #d9b975, #8d6a3c);
-  color: #241407;
-  border: 1px solid #e7cb92;
-  border-radius: 46% 46% 40% 40% / 38% 38% 62% 62%;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  color: var(--ref-gold-2);
+  border: 1px solid color-mix(in srgb, var(--ref-gold) 55%, #2E2924);
+  border-radius: 999px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 246, 220, 0.7),
-    0 0 0 2px #120b06,
-    0 3px 8px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 2px 6px rgba(0, 0, 0, 0.4);
   font-family: var(--font-title);
   letter-spacing: 0.08em;
   padding: 5px 10px 4px;
@@ -229,216 +182,156 @@ body {
 }
 
 #btn-save-campaign {
-  background: linear-gradient(180deg, var(--ref-paper), var(--ref-paper-2));
-  color: var(--ref-ink);
-  border-color: #8a6638;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--ref-gold) 45%, #2E2924);
   box-shadow:
-    inset 0 1px 0 rgba(255, 252, 238, 0.7),
-    0 0 0 2px #120b06,
-    0 3px 10px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 2px 8px rgba(0, 0, 0, 0.4);
   font-family: var(--font-title);
   letter-spacing: 0.03em;
 }
 
 #btn-stop-host {
-  background: linear-gradient(180deg, #7c2c22, #4a1712);
-  border-color: #b04a3a;
-  color: #f4dcc4;
+  background: linear-gradient(180deg, #8A2B2B, #5E1E1E);
+  border-color: #A3453A;
+  color: #F0DCD4;
   box-shadow:
-    inset 0 1px 0 rgba(255, 200, 180, 0.25),
-    0 0 0 2px #120b06,
-    0 3px 10px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 200, 180, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.45);
 }
 
 /* --------------------------------------------------- Левая колонка */
 
 .col--left > .panel {
-  /* Токены панели: всё внутри автоматически перекрашивается в тёмные
-     чернила, не требуя отдельных правил на каждый текст. */
-  --text: var(--ref-ink);
-  --text-dim: var(--ref-ink-dim);
-  --muted: #5c421f;
-  --gold: #6f4b20;
-  --accent: #8a5a1e;
-  --accent-hover: #6b4314;
-  --accent-soft: rgba(120, 80, 30, 0.18);
-  --border: #a8875a;
-  --border-strong: #7a5a30;
-  --surface: rgba(255, 250, 235, 0.45);
-  --surface-2: rgba(246, 232, 200, 0.65);
-  --surface-3: rgba(232, 212, 168, 0.75);
-  --hairline: rgba(90, 60, 25, 0.22);
-  --sheen: rgba(255, 252, 238, 0.35);
-
-  color: var(--ref-ink);
+  /* Левая колонка: обсидиан, тот же материал, что и у правой. Токены
+     текста наследуются от темы, перекрашивать их не нужно. */
   background:
-    radial-gradient(120% 70% at 15% 0%, rgba(255, 252, 240, 0.75), transparent 55%),
-    radial-gradient(90% 60% at 85% 100%, rgba(120, 80, 30, 0.22), transparent 65%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(120, 80, 30, 0.045) 0 1px,
-      transparent 1px 4px
-    ),
-    linear-gradient(160deg, var(--ref-paper), var(--ref-paper-2));
-  border: 1px solid #8a6638;
-  border-radius: 3px 7px 4px 8px;
+    radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.02), transparent 60%),
+    linear-gradient(165deg, var(--surface), var(--bg-deep));
+  border: 1px solid #2E2924;
+  border-radius: 6px;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 248, 225, 0.55),
-    inset 0 0 34px rgba(105, 68, 24, 0.24),
-    0 0 0 2px #24150b,
-    0 0 0 3px color-mix(in srgb, var(--ref-gold) 75%, #6b4a26),
-    0 10px 24px rgba(0, 0, 0, 0.55);
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 .col--left > .panel::before,
 .col--left > .panel::after {
-  border-color: rgba(110, 75, 30, 0.45);
-  opacity: 0.65;
+  border-color: color-mix(in srgb, var(--ref-gold) 30%, transparent);
+  opacity: 0.4;
 }
 
 .col--left > .panel > .panel__title {
-  color: #241406;
-  border-bottom: 1px solid rgba(110, 75, 30, 0.32);
-  box-shadow: 0 1px 0 rgba(255, 248, 225, 0.55);
+  color: var(--text);
+  border-bottom: 1px solid #2E2924;
   padding-bottom: 6px;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.1em;
-  text-shadow: 0 1px 0 rgba(255, 250, 235, 0.45);
 }
 
 .col--left .panel__title--sub {
-  color: #4a3318;
+  color: var(--muted);
 }
 
 .col--left .panel__fold {
-  background: linear-gradient(180deg, #efe0bc, #d3b781);
-  border-color: #8a6638;
-  color: #3a2412;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border-color: var(--border);
+  color: var(--text);
 }
 
 .col--left > .panel > .panel__title::before {
   background:
-    radial-gradient(circle at 35% 30%, #fff4d6, #b38b4a 55%, #6b4a26 100%);
+    radial-gradient(circle at 35% 30%, var(--ref-gold-2), var(--ref-gold) 55%, #6B4A26 100%);
   box-shadow:
-    inset 0 1px 1px rgba(255, 250, 230, 0.8),
-    0 1px 0 rgba(70, 45, 15, 0.5);
+    inset 0 1px 1px rgba(255, 250, 230, 0.4),
+    0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
 .col--left .input,
 .col--left .select,
 .col--left textarea {
-  background: rgba(255, 251, 238, 0.55);
-  border-color: #a8875a;
-  color: #2b1a0e;
-  box-shadow: inset 0 2px 5px rgba(90, 60, 20, 0.14);
+  background: var(--surface-2);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 .col--left .input::placeholder,
 .col--left textarea::placeholder {
-  color: #8a704a;
+  color: var(--muted);
 }
 
 .col--left .btn {
-  background: linear-gradient(180deg, #efe0bc, #d3b781);
-  border-color: #8a6638;
-  color: #2b1a0e;
+  background: linear-gradient(180deg, var(--surface-3), var(--surface-2));
+  border-color: var(--border);
+  color: var(--text);
   box-shadow:
-    inset 0 1px 0 rgba(255, 252, 238, 0.75),
-    inset 0 -2px 0 rgba(90, 60, 20, 0.2),
-    0 2px 0 #6b4a26,
-    0 5px 10px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 3px 8px rgba(0, 0, 0, 0.35);
   text-shadow: none;
 }
 
 .col--left .btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f8ecd0, #ddc38f);
+  background: linear-gradient(180deg, #322D28, var(--surface-3));
   transform: translateY(-1px);
 }
 
 .col--left .badge {
-  background: rgba(120, 80, 30, 0.14);
-  border-color: #9a7644;
-  color: #3a2412;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border);
+  color: var(--text-dim);
 }
 
 .col--left .muted,
 .col--left .status {
-  color: #74562f;
+  color: var(--muted);
 }
 
 /* --------------------------------------------------- Правая колонка */
 
 .col--right .panel--tab {
-  background:
-    radial-gradient(110% 60% at 50% 0%, rgba(255, 220, 160, 0.06), transparent 60%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 220, 160, 0.025) 0 1px,
-      transparent 1px 6px
-    ),
-    linear-gradient(180deg, var(--ref-wood-2), var(--ref-wood-deep));
-  border: 1px solid color-mix(in srgb, var(--ref-gold) 55%, #000);
+  background: linear-gradient(180deg, var(--surface), var(--bg-deep));
+  border: 1px solid #2E2924;
   box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.7),
-    inset 0 0 50px rgba(0, 0, 0, 0.6),
-    0 0 0 3px #0e0805,
-    0 12px 28px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.03),
+    0 10px 24px rgba(0, 0, 0, 0.4);
 }
 
 .tabs__btn {
-  background: linear-gradient(180deg, var(--ref-wood-top), var(--ref-wood-deep));
-  border: 1px solid color-mix(in srgb, var(--ref-gold) 45%, #2a1a0e);
-  color: var(--ref-gold-2);
-  border-radius: 3px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 170, 0.12),
-    0 2px 0 #090502;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid #2E2924;
+  color: var(--text-dim);
+  border-radius: 4px;
+  box-shadow: none;
 }
 
 .tabs__btn:hover {
-  border-color: var(--ref-gold);
-  color: #fff0cf;
+  border-color: color-mix(in srgb, var(--ref-gold) 50%, #2E2924);
+  color: var(--text);
 }
 
 .tabs__btn.is-active {
-  background: linear-gradient(180deg, #dcb974, #8d6a3c);
-  border-color: #f0d8a4;
-  color: #241407;
+  background: linear-gradient(180deg, #D3A94E, #C89B3C);
+  border-color: #D4AF37;
+  color: #12100E;
   box-shadow:
-    inset 0 1px 0 rgba(255, 248, 226, 0.7),
-    0 0 14px rgba(201, 164, 94, 0.45),
-    0 2px 0 #090502;
+    inset 0 1px 0 rgba(255, 248, 226, 0.35),
+    0 0 10px rgba(200, 155, 60, 0.25);
 }
 
 /* ---------------------------------------------------------- Карта */
 
 .map-stage {
   background:
-    radial-gradient(58% 48% at 50% 46%, rgba(201, 164, 94, 0.14), transparent 72%),
-    repeating-linear-gradient(
-      2deg,
-      rgba(255, 220, 160, 0.022) 0 1px,
-      transparent 1px 7px
-    ),
+    radial-gradient(58% 48% at 50% 46%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 72%),
     var(--ref-wood-deep);
-  border: 12px solid transparent;
-  border-image: linear-gradient(
-      135deg,
-      var(--ref-gold) 0%,
-      color-mix(in srgb, var(--ref-gold) 28%, #000) 26%,
-      color-mix(in srgb, var(--ref-gold) 58%, #000) 52%,
-      var(--ref-gold) 78%,
-      color-mix(in srgb, var(--ref-gold) 24%, #000) 100%
-    )
-    1;
+  border: 1px solid #2E2924;
   box-shadow:
-    0 0 0 2px #0b0704,
-    0 0 0 4px var(--ref-gold),
-    0 0 0 6px #0b0704,
-    inset 0 0 90px rgba(0, 0, 0, 0.85),
-    0 20px 50px rgba(0, 0, 0, 0.7);
-  border-radius: 2px;
+    inset 0 0 90px rgba(0, 0, 0, 0.55),
+    0 12px 34px rgba(0, 0, 0, 0.5);
+  border-radius: 6px;
 }
 
 .map-stage::before {
@@ -447,8 +340,8 @@ body {
   inset: 5px;
   z-index: 5;
   pointer-events: none;
-  border: 1px solid rgba(231, 203, 146, 0.22);
-  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(200, 155, 60, 0.12);
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.4);
 }
 
 .map-stage::after {
