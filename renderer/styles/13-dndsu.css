@@ -291,3 +291,11 @@
     grid-template-rows: minmax(120px, 35%) 1fr;
   }
 }
+
+/* Кнопка «свернуть справочник»: прижимается к правому краю панели. */
+.dndsu-controls .dndsu-collapse {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 1;
+}
