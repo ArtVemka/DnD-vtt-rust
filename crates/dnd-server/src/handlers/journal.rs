@@ -657,6 +657,75 @@ pub fn register(socket: &SocketRef, table: Arc<Table>) {
     {
         let table = table.clone();
         socket.on(
+            "addAdventureNote",
+            move |socket: SocketRef, io: SocketIo, Data::<Value>(data), ack: AckSender| {
+                let table = table.clone();
+                async move {
+                    if require_dm(&socket, &table).is_none() {
+                        ack_error(ack, "Заметки добавляет только мастер");
+                        return;
+                    }
+                    let title = sheet::sanitize_text(
+                        data.get("title").unwrap_or(&Value::Null),
+                        LIMITS.max_adventure_title,
+                    )
+                    .trim()
+                    .to_string();
+                    let text = sheet::sanitize_text(
+                        data.get("text").unwrap_or(&Value::Null),
+                        LIMITS.max_adventure_text,
+                    )
+                    .trim()
+                    .to_string();
+                    if title.is_empty() && text.is_empty() {
+                        ack_error(ack, "Заметка пустая");
+                        return;
+                    }
+                    let source_id =
+                        sheet::sanitize_text(data.get("sourceId").unwrap_or(&Value::Null), 40);
+                    let note = json!({
+                        "id": format!("note-{:08x}", rand::random::<u32>()),
+                        "title": if title.is_empty() { "Заметка".to_string() } else { title },
+                        "text": text,
+                        "sourceId": source_id
+                    });
+                    {
+                        let mut room = table.room.lock().unwrap();
+                        if room.adventure.is_none() {
+                            room.adventure = Some(sheet::normalize_adventure(&json!({
+                                "name": "Приключение",
+                                "source": "вручную",
+                                "notes": []
+                            })));
+                        }
+                        let adventure = room.adventure.as_mut().unwrap();
+                        let full = adventure
+                            .get("notes")
+                            .and_then(Value::as_array)
+                            .map(|items| items.len() >= LIMITS.max_adventure_notes as usize)
+                            .unwrap_or(false);
+                        if full {
+                            ack_error(ack, "В приключении уже слишком много заметок");
+                            return;
+                        }
+                        if let Some(items) =
+                            adventure.get_mut("notes").and_then(Value::as_array_mut)
+                        {
+                            items.push(note);
+                        }
+                    }
+                    let adventure = table.room.lock().unwrap().adventure.clone().unwrap();
+                    table.mark_dirty();
+                    emit_adventure(&io, &adventure).await;
+                    let _ = ack.send(&json!({ "ok": true }));
+                }
+            },
+        );
+    }
+
+    {
+        let table = table.clone();
+        socket.on(
             "deleteAdventureActor",
             move |socket: SocketRef, io: SocketIo, Data::<Value>(data)| {
                 let table = table.clone();
