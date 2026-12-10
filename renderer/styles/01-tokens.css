@@ -135,7 +135,9 @@
   --mat-rule: color-mix(in srgb, #EAE4DC 14%, transparent);
   --mat-texture-desk: none;
   --mat-texture-surface: none;
-  --mat-texture-button: linear-gradient(180deg, color-mix(in srgb, var(--text) 9%, transparent), transparent 42%, color-mix(in srgb, var(--bg-deep) 20%, transparent));
+  /* Кнопки без ряби: только ровный градиент поверхности, без бликовых
+     слоёв. */
+  --mat-texture-button: none;
   /* Металл акцентной кнопки: узкий блик сверху, дальше металл темнеет к
      нижней кромке. Белый цвет только в блике, иначе кнопка становится
      пастельной и текст на ней теряет контраст. */
