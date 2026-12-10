@@ -1986,6 +1986,7 @@ let chosenSheetId = null;
         // следующую сцену и в нужный момент переводит на неё участников.
         onMoveTokenToActive: (tokenId) => emit('moveTokenToActiveMap', { tokenId }),
         onDropActor: (name, x, y) => dropAdventureActor(name, x, y),
+        onDropDndsuMonster: (url, x, y) => dropDndsuMonster(url, x, y),
         onNotice: (message) => toast(message),
         onToggleGrid: (enabled) => emit('setGrid', {
           enabled,
@@ -2743,6 +2744,523 @@ let chosenSheetId = null;
     add.title = 'Найти монстра в Open5e и перевести карточку на русский';
     add.addEventListener('click', () => openBestiaryImport());
     return add;
+  }
+
+  // -------------------------------------------------------------------------
+  // Справочник dnd.su: монстры и предметы, карточки, импорт на карту.
+  // -------------------------------------------------------------------------
+
+  const dndsuState = {
+    category: 'bestiary',
+    includeHomebrew: false,
+    query: '',
+    entries: [],
+    selectedUrl: '',
+    card: null,
+    loaded: false,
+    busy: false,
+    searchTimer: 0
+  };
+
+  /** Формула броска в русском тексте: «2к6+3», «1d20», «3к8 - 1». */
+  const DNDsuFormulaPattern = /\d+\s*[dкDК]\s*\d+\s*(?:[+-]\s*\d+)?/g;
+
+  function dndsuFormulaToDice(text) {
+    return text
+      .replace(/\s/g, '')
+      .replace(/[кKК]/g, 'd')
+      .toLowerCase();
+  }
+
+  /** Текст с кликабельными бросками: каждая формула становится кнопкой. */
+  function dndsuRenderText(node, text) {
+    const source = String(text || '');
+    const pattern = new RegExp(DNDsuFormulaPattern.source, 'g');
+    let last = 0;
+    let match;
+    while ((match = pattern.exec(source)) !== null) {
+      if (match.index > last) {
+        node.appendChild(document.createTextNode(source.slice(last, match.index)));
+      }
+      const formula = dndsuFormulaToDice(match[0]);
+      const die = el('button', 'dndsu-die', match[0]);
+      die.type = 'button';
+      die.title = 'Бросить ' + formula;
+      die.addEventListener('click', () => emit('rollDice', { formula }));
+      node.appendChild(die);
+      last = match.index + match[0].length;
+    }
+    if (last < source.length) node.appendChild(document.createTextNode(source.slice(last)));
+  }
+
+  function dndsuEntryBadges(entry) {
+    const badges = [];
+    if (entry.meta) badges.push(entry.meta);
+    if (entry.is_homebrew) badges.push('HB');
+    return badges;
+  }
+
+  function dndsuRenderRow(entry) {
+    const row = el('button', 'dndsu-row' + (entry.url === dndsuState.selectedUrl ? ' is-active' : ''));
+    row.type = 'button';
+    row.appendChild(el('span', 'dndsu-row__title', entry.title_ru || 'Без названия'));
+    if (entry.title_en && entry.title_en !== entry.title_ru) {
+      row.appendChild(el('span', 'dndsu-row__en', entry.title_en));
+    }
+    for (const badge of dndsuEntryBadges(entry)) {
+      row.appendChild(el('span', 'dndsu-badge' + (badge === 'HB' ? ' dndsu-badge--hb' : ''), badge));
+    }
+    row.title = 'Открыть карточку';
+    row.addEventListener('click', () => dndsuOpenCard(entry.url));
+    if (dndsuState.category === 'bestiary') {
+      // Монстра можно утащить прямо на карту, как NPC из приключения.
+      row.draggable = true;
+      row.title = 'Открыть карточку или перетащить на карту';
+      row.addEventListener('dragstart', (event) => {
+        event.dataTransfer.effectAllowed = 'copy';
+        event.dataTransfer.setData('application/x-dndsu-monster', entry.url);
+        event.dataTransfer.setData('text/plain', entry.title_ru || '');
+        row.classList.add('is-dragging');
+      });
+      row.addEventListener('dragend', () => row.classList.remove('is-dragging'));
+    }
+    return row;
+  }
+
+  function dndsuRenderList() {
+    const list = $('#tab-dndsu .dndsu-list');
+    if (!list) return;
+    list.innerHTML = '';
+    const shown = dndsuState.entries.slice(0, 200);
+    if (!shown.length) {
+      list.appendChild(el('div', 'dndsu-empty', dndsuState.query
+        ? 'Ничего не найдено. Попробуйте другое название или обновите базу.'
+        : 'База пуста. Нажмите «Обновить базу».'));
+      return;
+    }
+    for (const entry of shown) list.appendChild(dndsuRenderRow(entry));
+    if (shown.length < dndsuState.entries.length) {
+      list.appendChild(el('div', 'dndsu-empty muted',
+        'Показано ' + shown.length + ' из ' + dndsuState.entries.length + '. Уточните поиск.'));
+    }
+  }
+
+  async function dndsuRunSearch() {
+    if (dndsuState.busy) return;
+    dndsuState.busy = true;
+    const result = await emitAck('dndsu_search', {
+      category: dndsuState.category,
+      query: dndsuState.query,
+      includeHomebrew: dndsuState.includeHomebrew
+    });
+    dndsuState.busy = false;
+    if (!result || !result.ok) {
+      dndsuState.entries = [];
+      dndsuRenderList();
+      if (result && result.error) toast(result.error, 'error');
+      return;
+    }
+    dndsuState.entries = Array.isArray(result.entries) ? result.entries : [];
+    dndsuState.loaded = true;
+    if (result.note) toast(result.note, 'info');
+    dndsuRenderList();
+  }
+
+  function dndsuScheduleSearch() {
+    clearTimeout(dndsuState.searchTimer);
+    dndsuState.searchTimer = setTimeout(dndsuRunSearch, 150);
+  }
+
+  async function dndsuRefresh() {
+    if (dndsuState.busy) return;
+    dndsuState.busy = true;
+    const button = $('#tab-dndsu .dndsu-refresh');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Обновляем…';
+    }
+    const result = await emitAck('dndsu_refresh_index', {
+      category: dndsuState.category,
+      includeHomebrew: dndsuState.includeHomebrew
+    });
+    dndsuState.busy = false;
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Обновить базу';
+    }
+    if (!result || !result.ok) {
+      toast((result && result.error) || 'Не удалось обновить базу', 'error');
+      return;
+    }
+    toast(result.fromCache
+      ? 'Сеть недоступна: показана кеш-версия базы'
+      : 'База обновлена: ' + result.count + ' записей');
+    await dndsuRunSearch();
+  }
+
+  async function dndsuOpenCard(url) {
+    dndsuState.selectedUrl = url;
+    dndsuState.card = null;
+    dndsuRenderList();
+    const monster = dndsuState.category === 'bestiary';
+    const result = await emitAck(monster ? 'dndsu_get_monster' : 'dndsu_get_item', { url });
+    if (!result || !result.ok) {
+      toast((result && result.error) || 'Не удалось открыть карточку', 'error');
+      return;
+    }
+    if (url !== dndsuState.selectedUrl) return; // пользователь уже открыл другую
+    dndsuState.card = result.card;
+    dndsuRenderCard();
+  }
+
+  function dndsuSection(title, lines) {
+    if (!lines || !lines.length) return null;
+    const section = el('div', 'dndsu-section');
+    section.appendChild(el('div', 'dndsu-section__title', title));
+    for (const line of lines) {
+      const item = el('p', 'dndsu-line');
+      dndsuRenderText(item, line);
+      section.appendChild(item);
+    }
+    return section;
+  }
+
+  function dndsuRenderCard() {
+    const card = dndsuState.card;
+    const area = $('#tab-dndsu .dndsu-card');
+    if (!area) return;
+    area.innerHTML = '';
+    if (!card) {
+      area.appendChild(el('div', 'dndsu-empty', 'Выберите запись слева.'));
+      return;
+    }
+
+    const head = el('div', 'dndsu-card__head');
+    head.appendChild(el('h3', 'dndsu-card__title', card.title_ru || 'Без названия'));
+    if (card.title_en && card.title_en !== card.title_ru) {
+      head.appendChild(el('div', 'dndsu-card__en', card.title_en));
+    }
+    area.appendChild(head);
+
+    if (card.image_url) {
+      const image = el('img', 'dndsu-card__img');
+      image.src = card.image_url;
+      image.alt = card.title_ru || '';
+      image.loading = 'lazy';
+      image.addEventListener('error', () => image.remove());
+      area.appendChild(image);
+    }
+
+    const badges = el('div', 'dndsu-card__badges');
+    const badgeList = dndsuState.category === 'bestiary'
+      ? [card.cr && 'CR ' + card.cr, card.monster_type, card.size, card.xp && card.xp + ' XP'].filter(Boolean)
+      : [card.rarity, card.category, card.attunement && 'Требует настройки'].filter(Boolean);
+    for (const badge of badgeList) badges.appendChild(el('span', 'dndsu-badge', String(badge)));
+    area.appendChild(badges);
+
+    if (dndsuState.category === 'bestiary') {
+      dndsuRenderMonsterCard(area, card);
+    } else {
+      dndsuRenderItemCard(area, card);
+    }
+
+    const actions = el('div', 'dndsu-card__actions');
+    if (dndsuState.category === 'bestiary') {
+      if (app.role === 'dm') {
+        const add = el('button', 'btn btn--tiny', 'Добавить в бестиарий');
+        add.type = 'button';
+        add.title = 'Создать NPC в приключении с этим статблоком';
+        add.addEventListener('click', () => dndsuAddToBestiary(card));
+        actions.appendChild(add);
+
+        const spawn = el('button', 'btn btn--tiny', 'Выставить на карту');
+        spawn.type = 'button';
+        spawn.title = 'Создать фишку с актуальными хитами, КД и размером';
+        spawn.addEventListener('click', () => dndsuSpawnOnMap(card, 0.5, 0.5));
+        actions.appendChild(spawn);
+      }
+    } else {
+      const toChat = el('button', 'btn btn--tiny', 'В чат');
+      toChat.type = 'button';
+      toChat.title = 'Отправить карточку предмета в общий чат';
+      toChat.addEventListener('click', () => {
+        emit('chatMessage', { text: dndsuItemChatText(card) });
+      });
+      actions.appendChild(toChat);
+      if (app.role === 'dm') {
+        const whisper = el('button', 'btn btn--tiny btn--ghost', 'Шёпот');
+        whisper.type = 'button';
+        whisper.title = 'Отправить карточку предмета игроку в личку';
+        whisper.addEventListener('click', () => dndsuWhisperItem(card));
+        actions.appendChild(whisper);
+
+        const toInventory = el('button', 'btn btn--tiny btn--ghost', 'В инвентарь');
+        toInventory.type = 'button';
+        toInventory.title = 'Положить предмет на общий склад партии';
+        toInventory.addEventListener('click', () => dndsuItemToInventory(card));
+        actions.appendChild(toInventory);
+      }
+    }
+    if (actions.childNodes.length) area.appendChild(actions);
+  }
+
+  function dndsuRenderMonsterCard(area, card) {
+    const stats = el('div', 'dndsu-card__stats');
+    const rows = [];
+    if (card.armor_class) rows.push(['КД', card.armor_class]);
+    if (card.hp_avg != null || card.hp_formula) {
+      const formula = card.hp_formula ? ' (' + card.hp_formula + ')' : '';
+      rows.push(['ХП', (card.hp_avg != null ? card.hp_avg : '') + formula]);
+    }
+    if (card.speed) rows.push(['Скорость', card.speed]);
+    for (const [label, value] of rows) {
+      const row = el('div', 'dndsu-stat');
+      row.appendChild(el('span', 'dndsu-stat__label', label));
+      const text = el('span', 'dndsu-stat__value');
+      dndsuRenderText(text, value);
+      row.appendChild(text);
+      stats.appendChild(row);
+    }
+    if (card.abilities && Object.keys(card.abilities).length) {
+      const abilities = el('div', 'dndsu-abilities');
+      for (const [key, label] of [['str', 'Сил'], ['dex', 'Лвк'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
+        const value = card.abilities[key];
+        if (value == null) continue;
+        const cell = el('div', 'dndsu-ability');
+        const mod = card.ability_mods && card.ability_mods[key];
+        cell.appendChild(el('span', 'dndsu-ability__label', label));
+        cell.appendChild(el('span', 'dndsu-ability__value',
+          value + (mod != null ? ' (' + (mod >= 0 ? '+' : '') + mod + ')' : '')));
+        abilities.appendChild(cell);
+      }
+      if (abilities.childNodes.length) stats.appendChild(abilities);
+    }
+    area.appendChild(stats);
+
+    const sections = el('div', 'dndsu-card__sections');
+    for (const [key, title] of [
+      ['traits', 'Особенности'],
+      ['actions', 'Действия'],
+      ['bonus_actions', 'Бонусные действия'],
+      ['reactions', 'Реакции'],
+      ['legendary_actions', 'Легендарные действия']
+    ]) {
+      const section = dndsuSection(title, card[key]);
+      if (section) sections.appendChild(section);
+    }
+    for (const [key, title] of [
+      ['saves', 'Спасброски'],
+      ['skills', 'Навыки'],
+      ['senses', 'Чувства'],
+      ['languages', 'Языки'],
+      ['resistances', 'Сопротивления'],
+      ['vulnerabilities', 'Уязвимости'],
+      ['immunities', 'Иммунитеты']
+    ]) {
+      const value = card[key];
+      if (!value) continue;
+      const row = el('div', 'dndsu-line dndsu-line--meta');
+      row.appendChild(el('strong', null, title + ': '));
+      dndsuRenderText(row, value);
+      sections.appendChild(row);
+    }
+    if (card.source) {
+      sections.appendChild(el('div', 'dndsu-source muted', 'Источник: ' + card.source));
+    }
+    area.appendChild(sections);
+  }
+
+  function dndsuRenderItemCard(area, card) {
+    if (card.price) {
+      const price = el('div', 'dndsu-price');
+      price.appendChild(el('strong', null, 'Цена: '));
+      dndsuRenderText(price, card.price);
+      area.appendChild(price);
+    }
+    const description = el('div', 'dndsu-card__text');
+    dndsuRenderText(description, card.description || '');
+    area.appendChild(description);
+    if (card.source) {
+      area.appendChild(el('div', 'dndsu-source muted', 'Источник: ' + card.source));
+    }
+  }
+
+  function dndsuItemChatText(card) {
+    const parts = ['«' + (card.title_ru || 'Предмет') + '»'];
+    if (card.category) parts.push(card.category);
+    if (card.rarity) parts.push(card.rarity);
+    if (card.price) parts.push(card.price);
+    let text = parts.join(' · ');
+    const description = String(card.description || '').trim();
+    if (description) {
+      text += '\n' + (description.length > 400 ? description.slice(0, 400) + '…' : description);
+    }
+    return text;
+  }
+
+  async function dndsuWhisperItem(card) {
+    const players = (app.room.players || []).filter((player) => player.role === 'player');
+    if (!players.length) return toast('Нет игроков для шёпота', 'error');
+    const answer = await modal({
+      title: 'Шёпот: «' + (card.title_ru || 'Предмет') + '»',
+      message: 'Сообщение уйдёт выбранному игроку в личку.',
+      fields: [
+        {
+          key: 'to',
+          label: 'Кому',
+          type: 'select',
+          options: players.map((player) => ({ value: player.playerId, label: player.name || 'Игрок' }))
+        },
+        { key: 'text', label: 'Текст', type: 'textarea', value: dndsuItemChatText(card) }
+      ],
+      confirmLabel: 'Отправить'
+    });
+    if (!answer) return;
+    emit('chatMessage', { text: answer.text, whisper: true, to: answer.to });
+  }
+
+  function dndsuItemToInventory(card) {
+    const notes = [
+      card.category && 'Категория: ' + card.category,
+      card.rarity && 'Редкость: ' + card.rarity,
+      card.attunement && 'Требует настройки',
+      card.price && 'Цена: ' + card.price
+    ].filter(Boolean).join('; ');
+    app.socket.emit('saveInventoryItem', {
+      name: card.title_ru || 'Предмет',
+      qty: 1,
+      weight: 0,
+      attunement: !!card.attunement,
+      notes: (notes ? notes + '; ' : '') + 'источник: dnd.su'
+    }, (result) => {
+      if (!result || !result.ok) {
+        return toast((result && result.error) || 'Не удалось положить предмет в инвентарь', 'error');
+      }
+      toast('«' + (card.title_ru || 'Предмет') + '» добавлен в инвентарь');
+    });
+  }
+
+  /** Ссылка на карточку: та, что открыл пользователь. */
+  function dndsuCardUrl() {
+    return dndsuState.selectedUrl || '';
+  }
+
+  async function dndsuAddToBestiary(card) {
+    const url = dndsuCardUrl();
+    if (!url) return toast('У карточки нет ссылки на источник', 'error');
+    const result = await emitAck('dndsu_add_to_bestiary', { url });
+    if (!result || !result.ok) {
+      return toast((result && result.error) || 'Не удалось добавить в бестиарий', 'error');
+    }
+    toast('«' + result.name + '» добавлен в бестиарий приключения');
+  }
+
+  async function dndsuSpawnOnMap(card, x, y) {
+    const url = dndsuCardUrl();
+    if (!url) return toast('У карточки нет ссылки на источник', 'error');
+    const answer = await modal({
+      title: 'Выставить «' + (card.title_ru || 'Монстра') + '» на карту',
+      message: 'Сколько фишек создать? У каждой будут хиты, КД и размер монстра.',
+      input: { value: '1', maxLength: 2 },
+      confirmLabel: 'Выставить'
+    });
+    if (answer === null) return;
+    const count = Math.max(1, Math.min(20, Number.parseInt(answer, 10) || 1));
+    const mapType = (mapView && mapView.viewedMap) || app.room.activeMap || 'battle';
+    const mapId = (mapView && mapView.currentMapId) || activeMapId();
+    const result = await emitAck('dndsu_import_monster_to_scene', {
+      url, x, y, count, mapType, mapId, spawnOnMap: true
+    });
+    if (!result || !result.ok) {
+      return toast((result && result.error) || 'Не удалось выставить монстра', 'error');
+    }
+    toast('«' + ((result.card && result.card.title_ru) || 'Монстр') + '» на карте');
+  }
+
+  /** Перетаскивание карточки dnd.su прямо на холст: фишка встаёт под курсором. */
+  async function dropDndsuMonster(url, x, y) {
+    const cached = dndsuState.entries.find((entry) => entry.url === url);
+    const answer = await modal({
+      title: 'Поставить «' + ((cached && cached.title_ru) || 'Монстра') + '» на карту',
+      message: 'Сколько фишек создать? У каждой будут хиты, КД и размер монстра.',
+      input: { value: '1', maxLength: 2 },
+      confirmLabel: 'Поставить'
+    });
+    if (answer === null) return;
+    const count = Math.max(1, Math.min(20, Number.parseInt(answer, 10) || 1));
+    const mapType = (mapView && mapView.viewedMap) || app.room.activeMap || 'battle';
+    const mapId = (mapView && mapView.currentMapId) || activeMapId();
+    const result = await emitAck('dndsu_import_monster_to_scene', {
+      url, x, y, count, mapType, mapId, spawnOnMap: true
+    });
+    if (!result || !result.ok) {
+      return toast((result && result.error) || 'Не удалось выставить монстра', 'error');
+    }
+    toast('«' + ((result.card && result.card.title_ru) || 'Монстр') + '» на карте');
+  }
+
+  function dndsuRenderPanel() {
+    const panel = $('#tab-dndsu');
+    if (!panel) return;
+    panel.innerHTML = '';
+
+    const head = el('div', 'dndsu-head');
+    const categories = el('div', 'dndsu-categories');
+    for (const [key, label] of [['bestiary', 'Монстры'], ['items', 'Предметы']]) {
+      const tab = el('button', 'dndsu-cat' + (dndsuState.category === key ? ' is-active' : ''), label);
+      tab.type = 'button';
+      tab.addEventListener('click', () => {
+        if (dndsuState.category === key) return;
+        dndsuState.category = key;
+        dndsuState.selectedUrl = '';
+        dndsuState.card = null;
+        dndsuState.entries = [];
+        dndsuRenderPanel();
+        dndsuRunSearch();
+      });
+      categories.appendChild(tab);
+    }
+    head.appendChild(categories);
+
+    const search = el('input', 'input dndsu-search');
+    search.type = 'search';
+    search.placeholder = 'Имя на русском или английском…';
+    search.value = dndsuState.query;
+    search.addEventListener('input', () => {
+      dndsuState.query = search.value.trim();
+      dndsuScheduleSearch();
+    });
+    head.appendChild(search);
+
+    const controls = el('div', 'dndsu-controls');
+    const homebrew = el('label', 'dndsu-homebrew');
+    const checkbox = el('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = dndsuState.includeHomebrew;
+    checkbox.addEventListener('change', () => {
+      dndsuState.includeHomebrew = checkbox.checked;
+      dndsuRunSearch();
+    });
+    homebrew.appendChild(checkbox);
+    homebrew.appendChild(document.createTextNode(' Включая Homebrew'));
+    controls.appendChild(homebrew);
+
+    const refresh = el('button', 'btn btn--tiny dndsu-refresh', 'Обновить базу');
+    refresh.type = 'button';
+    refresh.title = 'Скачать свежий индекс с dnd.su';
+    refresh.addEventListener('click', dndsuRefresh);
+    controls.appendChild(refresh);
+    head.appendChild(controls);
+    panel.appendChild(head);
+
+    const body = el('div', 'dndsu-body');
+    body.appendChild(el('div', 'dndsu-list'));
+    body.appendChild(el('div', 'dndsu-card'));
+    panel.appendChild(body);
+
+    dndsuRenderList();
+    dndsuRenderCard();
+    search.focus();
   }
 
   /**
@@ -7746,6 +8264,11 @@ const gridRow = el('div', 'settings__row');
     // Пока справочник был закрыт, его данные могли устареть. Догоняем один
     // раз — при открытии вкладки, а не на каждое событие фишки.
     if (name === 'adventure' && adventurePanelStale) renderAdventurePanel({ force: true });
+    // Справочник dnd.su строится один раз и при первом открытии ищет базу.
+    if (name === 'dndsu' && !dndsuState.loaded) {
+      dndsuRenderPanel();
+      dndsuRunSearch();
+    }
   }
 
   /**

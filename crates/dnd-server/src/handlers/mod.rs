@@ -4,6 +4,7 @@
 //! `register` once per connection after `joinRoom` handlers are installed.
 
 pub mod combat;
+pub mod dndsu;
 pub mod journal;
 pub mod maps;
 pub mod misc;
@@ -21,6 +22,7 @@ use crate::table::{Session, Table};
 
 pub fn register(socket: &SocketRef, table: Arc<Table>) {
     combat::register(socket, table.clone());
+    dndsu::register(socket, table.clone());
     journal::register(socket, table.clone());
     maps::register(socket, table.clone());
     misc::register(socket, table.clone());
