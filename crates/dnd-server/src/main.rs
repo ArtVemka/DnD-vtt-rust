@@ -67,14 +67,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let static_dir = std::env::var("DND_RENDERER").unwrap_or_else(|_| "renderer".to_string());
     let app = create_app(table.clone(), &static_dir).layer(layer);
 
-    let port = match std::env::var("DND_PORT")
+    let listener = match std::env::var("DND_PORT")
         .ok()
         .and_then(|value| value.parse::<u16>().ok())
     {
-        Some(port) => port,
-        None => net::find_free_port(32100, 64).await,
+        Some(port) => tokio::net::TcpListener::bind(("127.0.0.1", port)).await?,
+        None => net::bind_free_port(32100, 64, 3).await?,
     };
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     println!("LISTENING {}", listener.local_addr()?);
     println!("HOSTKEY {host_key}");
     println!("CAMPAIGN {campaign_id}");

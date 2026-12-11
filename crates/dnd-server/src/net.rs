@@ -23,6 +23,29 @@ pub async fn find_free_port(preferred: u16, count: u16) -> u16 {
     0
 }
 
+/// Занимает порт с ретраями: между проверкой `is_port_free` и биндом
+/// соседний процесс мог успеть забрать порт. Делает до `attempts` полных
+/// проходов по диапазону; если и они не помогли, отдаёт ошибку.
+pub async fn bind_free_port(
+    preferred: u16,
+    count: u16,
+    attempts: u8,
+) -> std::io::Result<tokio::net::TcpListener> {
+    for _ in 0..attempts.max(1) {
+        let port = find_free_port(preferred, count).await;
+        let result = tokio::net::TcpListener::bind(("127.0.0.1", port)).await;
+        match result {
+            Ok(listener) => return Ok(listener),
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AddrInUse,
+        "все порты диапазона заняты соседним процессом",
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -40,5 +63,12 @@ mod tests {
             .unwrap();
         let busy = listener.local_addr().unwrap().port();
         assert!(!is_port_free(busy).await);
+    }
+
+    #[tokio::test]
+    async fn bind_free_port_returns_usable_listener() {
+        let listener = bind_free_port(32100, 64, 2).await.expect("bind");
+        let addr = listener.local_addr().unwrap();
+        assert!(addr.port() == 0 || (32100..32164).contains(&addr.port()));
     }
 }

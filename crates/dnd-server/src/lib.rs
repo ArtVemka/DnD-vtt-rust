@@ -16,8 +16,9 @@ use axum::http::{Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use serde_json::{Value, json};
+use tower::ServiceExt;
 use tower_http::cors::{Any, CorsLayer};
-use tower_http::services::ServeDir;
+use tower_http::services::{ServeDir, ServeFile};
 
 use table::Table;
 
@@ -101,7 +102,14 @@ async fn info(State(table): State<Arc<Table>>) -> Response {
 }
 
 /// Serves an uploaded map, token image or sound from the campaign folder.
-async fn files(State(table): State<Arc<Table>>, Path(name): Path<String>) -> Response {
+/// Стримит файл с диска (ServeFile), а не читает его целиком в память: квота
+/// 512 МБ, один большой звук или карта не должны съедать ОЗУ сервера.
+/// ServeFile заодно отдаёт Range-запросы и кэширует по ETag.
+async fn files(
+    State(table): State<Arc<Table>>,
+    Path(name): Path<String>,
+    req: Request,
+) -> Response {
     let Some(store) = &table.store else {
         return StatusCode::NOT_FOUND.into_response();
     };
@@ -111,15 +119,22 @@ async fn files(State(table): State<Arc<Table>>, Path(name): Path<String>) -> Res
     let Ok(path) = store.file_path(&campaign_id, &name) else {
         return StatusCode::BAD_REQUEST.into_response();
     };
-    match tokio::fs::read(&path).await {
-        Ok(bytes) => (
-            [
-                (header::CONTENT_TYPE, mime_for(&name)),
-                (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
-            ],
-            bytes,
-        )
-            .into_response(),
+    match ServeFile::new(&path).oneshot(req).await {
+        Ok(response) => {
+            let (mut parts, body) = response.into_parts();
+            // Имена файлов неизменяемы, браузеру можно кэшировать год.
+            parts.headers.insert(
+                header::CACHE_CONTROL,
+                header::HeaderValue::from_static("public, max-age=31536000, immutable"),
+            );
+            // Свой MIME-справочник важнее догадок ServeFile (webm у нас звук,
+            // а не видео).
+            parts.headers.insert(
+                header::CONTENT_TYPE,
+                header::HeaderValue::from_str(mime_for(&name)).expect("валидный MIME"),
+            );
+            axum::response::Response::from_parts(parts, axum::body::Body::new(body)).into_response()
+        }
         Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
 }

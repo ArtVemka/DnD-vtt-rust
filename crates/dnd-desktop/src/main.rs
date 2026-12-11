@@ -219,8 +219,7 @@ fn app_config(state: State<'_, AppState>) -> Value {
         "campaignsDir": state.campaigns_dir.to_string_lossy(),
         "portable": state.portable,
         "platform": std::env::consts::OS,
-        "canUpdate": !state.portable,
-        "isElectron": true
+        "canUpdate": !state.portable
     })
 }
 
@@ -588,8 +587,7 @@ async fn host_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
         Err(error) => return Ok(fail(error)),
     };
     let host_key = random_key();
-    let port = net::find_free_port(32100, 128).await;
-    let listener = match tokio::net::TcpListener::bind(("127.0.0.1", port)).await {
+    let listener = match net::bind_free_port(32100, 128, 3).await {
         Ok(listener) => listener,
         Err(error) => return Ok(fail(format!("Не удалось занять порт: {error}"))),
     };
@@ -793,7 +791,7 @@ fn open_context_window(
     state.contexts.lock().unwrap().insert(id.clone(), context);
 
     let script = format!(
-        "window.{bridge} = {{ isElectron: true, getContext: () => window.__TAURI__.core.invoke('window_context', {{ id: '{id}' }}) }};"
+        "window.{bridge} = {{ getContext: () => window.__TAURI__.core.invoke('window_context', {{ id: '{id}' }}) }};"
     );
     let label = format!("{kind}-{id}");
     let built = WebviewWindowBuilder::new(app, &label, WebviewUrl::App(page.into()))
@@ -990,6 +988,14 @@ fn main() {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
                     let _ = window.hide();
+                }
+            } else if let tauri::WindowEvent::CloseRequested { .. } = event {
+                // Закрыли журнал или лист — убираем его контекст, чтобы
+                // window_context не продолжал отвечать мёртвому окну.
+                if let Some(id) = window.label().split_once('-').map(|(_, id)| id) {
+                    if let Some(state) = window.app_handle().try_state::<AppState>() {
+                        state.contexts.lock().unwrap().remove(id);
+                    }
                 }
             }
         })
