@@ -354,31 +354,31 @@ body {
     radial-gradient(
       circle at 0 0,
       transparent 0 24px,
-      rgba(231, 203, 146, 0.5) 25px 26px,
+      rgba(231, 203, 146, 0.16) 25px 26px,
       transparent 27px
     ),
     radial-gradient(
       circle at 100% 0,
       transparent 0 24px,
-      rgba(231, 203, 146, 0.5) 25px 26px,
+      rgba(231, 203, 146, 0.16) 25px 26px,
       transparent 27px
     ),
     radial-gradient(
       circle at 0 100%,
       transparent 0 24px,
-      rgba(231, 203, 146, 0.5) 25px 26px,
+      rgba(231, 203, 146, 0.16) 25px 26px,
       transparent 27px
     ),
     radial-gradient(
       circle at 100% 100%,
       transparent 0 24px,
-      rgba(231, 203, 146, 0.5) 25px 26px,
+      rgba(231, 203, 146, 0.16) 25px 26px,
       transparent 27px
     ),
-    radial-gradient(circle at 0 0, rgba(231, 203, 146, 0.65) 0 2px, transparent 3px),
-    radial-gradient(circle at 100% 0, rgba(231, 203, 146, 0.65) 0 2px, transparent 3px),
-    radial-gradient(circle at 0 100%, rgba(231, 203, 146, 0.65) 0 2px, transparent 3px),
-    radial-gradient(circle at 100% 100%, rgba(231, 203, 146, 0.65) 0 2px, transparent 3px);
+    radial-gradient(circle at 0 0, rgba(231, 203, 146, 0.28) 0 2px, transparent 3px),
+    radial-gradient(circle at 100% 0, rgba(231, 203, 146, 0.28) 0 2px, transparent 3px),
+    radial-gradient(circle at 0 100%, rgba(231, 203, 146, 0.28) 0 2px, transparent 3px),
+    radial-gradient(circle at 100% 100%, rgba(231, 203, 146, 0.28) 0 2px, transparent 3px);
 }
 
 .map-empty {

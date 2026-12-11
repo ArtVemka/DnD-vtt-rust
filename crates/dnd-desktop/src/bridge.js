@@ -38,6 +38,8 @@
     backupCampaign: () => call('campaign_backup'),
     exportCampaign: () => call('campaign_export'),
     importCampaign: () => call('campaign_import'),
+    exportPack: () => call('campaign_pack_export'),
+    importPack: () => call('campaign_pack_import'),
     backupInfo: () => call('campaign_backup_info'),
     restoreBackup: (id, name) => call('campaign_restore_backup', { id, backupName: name }),
     deleteCampaign: (id) => call('campaign_delete', { id }),
