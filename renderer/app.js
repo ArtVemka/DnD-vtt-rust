@@ -4998,7 +4998,8 @@ let chosenSheetId = null;
   function updateRoleUi() {
     const isDm = app.role === 'dm';
     $('#btn-save-campaign').hidden = !isDm;
-    $('#btn-stop-host').hidden = !isDm;
+    $('#btn-campaign-menu').hidden = !isDm;
+    $('#campaign-menu').hidden = true;
     $('#addresses-panel').hidden = !isDm;
     $('#journal-panel').hidden = !isDm || app.training;
     $('#btn-undo').hidden = !isDm;
@@ -7039,6 +7040,21 @@ let chosenSheetId = null;
         });
         campaignPanel.appendChild(exportButton);
       }
+      if (desktop && typeof desktop.exportPack === 'function') {
+        const packButton = el('button', 'btn btn--tiny', 'Сохранить .dndpack');
+        packButton.type = 'button';
+        packButton.title = 'Ваншот одним файлом: состояние кампании и все картинки';
+        packButton.addEventListener('click', async () => {
+          const result = await desktop.exportPack();
+          if (!result || result.canceled) return;
+          if (!result.ok) {
+            toast((result && result.error) || 'Не удалось собрать .dndpack', 'error');
+            return;
+          }
+          toast(`Ваншот сохранён: ${result.file}`, 'ok');
+        });
+        campaignPanel.appendChild(packButton);
+      }
       if (typeof desktop.openBackups === 'function') {
         const openBackups = el('button', 'btn btn--tiny', 'Открыть папку копий');
         openBackups.type = 'button';
@@ -8629,6 +8645,24 @@ const gridRow = el('div', 'settings__row');
       }
     }
 
+    const importPackButton = $('#btn-import-pack');
+    if (importPackButton) {
+      if (!desktop || typeof desktop.importPack !== 'function') {
+        importPackButton.hidden = true;
+      } else {
+        importPackButton.addEventListener('click', async () => {
+          const result = await desktop.importPack();
+          if (!result || result.canceled) return;
+          if (!result.ok) {
+            setStatus('#load-status', result.error || 'Не удалось импортировать .dndpack', 'error');
+            return;
+          }
+          toast(`Ваншот «${result.campaign.name}» импортирован`, 'ok');
+          await refreshCampaignList();
+        });
+      }
+    }
+
     $('#join-name').addEventListener('keydown', (event) => {
       if (event.key === 'Enter') doJoinP2p();
     });
@@ -8640,7 +8674,31 @@ const gridRow = el('div', 'settings__row');
     });
 
     $('#btn-save-campaign').addEventListener('click', saveCampaign);
-    $('#btn-stop-host').addEventListener('click', stopHost);
+    // «Остановить стол» живёт в дропдауне: деструктивное действие не должно
+    // висеть в топбаре отдельной кнопкой.
+    const campaignMenuBtn = $('#btn-campaign-menu');
+    const campaignMenu = $('#campaign-menu');
+    const closeCampaignMenu = () => {
+      campaignMenu.hidden = true;
+      campaignMenuBtn.setAttribute('aria-expanded', 'false');
+    };
+    campaignMenuBtn.addEventListener('click', () => {
+      const open = campaignMenu.hidden;
+      campaignMenu.hidden = !open;
+      campaignMenuBtn.setAttribute('aria-expanded', String(open));
+    });
+    $('#btn-stop-host').addEventListener('click', () => {
+      closeCampaignMenu();
+      stopHost();
+    });
+    document.addEventListener('click', (event) => {
+      if (campaignMenu.hidden) return;
+      if (campaignMenu.contains(event.target) || campaignMenuBtn.contains(event.target)) return;
+      closeCampaignMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !campaignMenu.hidden) closeCampaignMenu();
+    });
     $('#btn-leave').addEventListener('click', leaveTable);
     $('#btn-search').addEventListener('click', openSearch);
     $('#btn-undo').addEventListener('click', undoDmAction);

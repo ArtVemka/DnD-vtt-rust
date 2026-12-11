@@ -142,6 +142,7 @@
         <div id="campaign-list" class="campaign-list"></div>
         <div class="inline-row load-actions">
           <button id="btn-import-campaign" class="btn btn--ghost" type="button">Импортировать папку кампании</button>
+          <button id="btn-import-pack" class="btn btn--ghost" type="button">Открыть .dndpack</button>
         </div>
         <div id="load-selected" class="load-selected" hidden>
           <div class="load-selected__info">
@@ -251,7 +252,15 @@
           </div>
           <div class="topbar__tools topbar__tools--actions" role="group" aria-label="Кампания">
             <button id="btn-save-campaign" class="btn btn--ghost" type="button">Сохранить кампанию</button>
-            <button id="btn-stop-host" class="btn btn--danger btn--ghost" type="button">Остановить стол</button>
+            <div class="menu-wrap">
+              <button id="btn-campaign-menu" class="btn btn--ghost btn--tiny btn--icon" type="button"
+                      aria-haspopup="menu" aria-expanded="false" title="Прочие действия"
+                      aria-label="Прочие действия">⋯</button>
+              <div id="campaign-menu" class="menu-pop" hidden role="menu">
+                <button id="btn-stop-host" class="menu-pop__item menu-pop__item--danger" type="button"
+                        role="menuitem">Остановить стол</button>
+              </div>
+            </div>
           </div>
         </div>
       </header>

@@ -57,7 +57,7 @@ impl CampaignError {
 
 pub type Result<T> = std::result::Result<T, CampaignError>;
 
-fn now_iso() -> String {
+pub(crate) fn now_iso() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
@@ -516,6 +516,21 @@ impl CampaignStore {
             "createdAt": data.get("createdAt").cloned().unwrap_or(Value::Null),
             "updatedAt": updated
         }))
+    }
+
+    /// Единственный архив ваншота .dndpack (manifest + campaign.json + files).
+    pub fn export_pack(&self, campaign_id: &str) -> Result<Vec<u8>> {
+        crate::dndpack::export(self, campaign_id)
+    }
+
+    /// Распаковывает .dndpack в новую кампанию.
+    pub fn import_pack(&self, bytes: &[u8]) -> Result<Value> {
+        crate::dndpack::import(self, bytes)
+    }
+
+    /// Квота на файлы кампании в байтах.
+    pub fn quota_bytes(&self) -> u64 {
+        self.max_files_bytes
     }
 
     pub fn list_backups(&self, campaign_id: &str, label: &str) -> Result<Vec<Value>> {

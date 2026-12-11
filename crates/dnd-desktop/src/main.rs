@@ -479,6 +479,89 @@ async fn campaign_import(state: State<'_, AppState>) -> Result<Value, String> {
     }
 }
 
+/// Сохраняет кампанию одним файлом .dndpack (ZIP: манифест + state + файлы).
+#[tauri::command]
+async fn campaign_pack_export(state: State<'_, AppState>) -> Result<Value, String> {
+    let Some(campaign) = current_campaign(&state) else {
+        return Ok(fail("Сначала откройте кампанию"));
+    };
+    let id = campaign
+        .get("id")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let name = campaign
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("campaign")
+        .to_string();
+    if let Err(error) = persist_before_copy(&state) {
+        return Ok(fail(format!("Не удалось сохранить кампанию перед экспортом: {error}")));
+    }
+
+    let safe_name: String = name
+        .chars()
+        .map(|ch| if ch.is_alphanumeric() || ch == '-' || ch == '_' { ch } else { '_' })
+        .collect();
+    let picked = tokio::task::spawn_blocking(move || {
+        rfd::FileDialog::new()
+            .set_title("Сохраните ваншот (.dndpack)")
+            .add_filter("DnD pack", &["dndpack"])
+            .set_file_name(format!("{safe_name}.dndpack"))
+            .save_file()
+    })
+    .await
+    .ok()
+    .flatten();
+    let Some(target) = picked else {
+        return Ok(json!({ "ok": false, "canceled": true }));
+    };
+
+    let store = match state.store() {
+        Ok(store) => store,
+        Err(error) => return Ok(fail(error)),
+    };
+    let bytes = match store.export_pack(&id) {
+        Ok(bytes) => bytes,
+        Err(error) => return Ok(fail(format!("Не удалось собрать .dndpack: {error}"))),
+    };
+    let target_display = target.to_string_lossy().to_string();
+    match tokio::task::spawn_blocking(move || std::fs::write(&target, bytes)).await {
+        Ok(Ok(())) => Ok(json!({ "ok": true, "file": target_display })),
+        Ok(Err(error)) => Ok(fail(format!("Не удалось записать файл: {error}"))),
+        Err(error) => Ok(fail(error.to_string())),
+    }
+}
+
+/// Открывает .dndpack и создаёт из него новую кампанию.
+#[tauri::command]
+async fn campaign_pack_import(state: State<'_, AppState>) -> Result<Value, String> {
+    let picked = tokio::task::spawn_blocking(|| {
+        rfd::FileDialog::new()
+            .set_title("Выберите .dndpack")
+            .add_filter("DnD pack", &["dndpack", "zip"])
+            .pick_file()
+    })
+    .await
+    .ok()
+    .flatten();
+    let Some(source) = picked else {
+        return Ok(json!({ "ok": false, "canceled": true }));
+    };
+    let store = match state.store() {
+        Ok(store) => store,
+        Err(error) => return Ok(fail(error)),
+    };
+    let bytes = match std::fs::read(&source) {
+        Ok(bytes) => bytes,
+        Err(error) => return Ok(fail(format!("Не удалось прочитать архив: {error}"))),
+    };
+    match store.import_pack(&bytes) {
+        Ok(campaign) => Ok(json!({ "ok": true, "campaign": campaign })),
+        Err(error) => Ok(fail(format!("Не удалось импортировать .dndpack: {error}"))),
+    }
+}
+
 #[tauri::command]
 fn campaign_backup_info(state: State<'_, AppState>) -> Value {
     let Some(campaign) = current_campaign(&state) else {
@@ -946,6 +1029,8 @@ fn main() {
             campaign_backup,
             campaign_export,
             campaign_import,
+            campaign_pack_export,
+            campaign_pack_import,
             campaign_backup_info,
             campaign_restore_backup,
             campaign_delete,
