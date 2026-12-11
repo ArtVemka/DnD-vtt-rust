@@ -96,6 +96,10 @@ fn valid_campaign_id(id: &str) -> bool {
 
 pub fn valid_file_name(name: &str) -> bool {
     (1..=80).contains(&name.len())
+        // Скрытые файлы и «..» не пропускаем: путь не должен уходить на родителя
+        // или на системные файлы. Имена, которые генерит само приложение, всегда
+        // начинаются с буквы или цифры.
+        && !name.starts_with('.')
         && name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.' || c == '-')
@@ -756,6 +760,11 @@ mod tests {
         assert!(store.file_path("abcd", "../x.png").is_ok());
         assert!(store.file_path("abcd", "ok-name_1.png").is_ok());
         assert!(store.file_path("abcd", "bad name.png").is_err());
+        // Точечные имена и «..» отклоняются даже после basename-семантики.
+        assert!(store.file_path("abcd", "..").is_err());
+        assert!(store.file_path("abcd", ".hidden.png").is_err());
+        assert!(!valid_file_name(".."));
+        assert!(!valid_file_name(".x"));
         let _ = fs::remove_dir_all(root);
     }
 

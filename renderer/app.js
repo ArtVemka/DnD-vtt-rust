@@ -481,7 +481,7 @@ let chosenSheetId = null;
 
   /**
    * Немодальный (но блокирующий ввод) диалог вместо window.confirm/prompt:
-   * нативные модалки Electron замораживают окно и мешают автотестам.
+   * нативные модалки замораживают ввод и мешают автотестам.
    * @returns {Promise<true|string|null>} null — отмена
    */
   function modal(options = {}) {
@@ -8920,7 +8920,7 @@ const gridRow = el('div', 'settings__row');
    * ------------------------------------------------------------------ */
 
   if (!desktop) {
-    document.body.innerHTML = '<p style="padding:24px">Это приложение нужно запускать через Electron (npm start).</p>';
+    document.body.innerHTML = '<p style="padding:24px">Это приложение работает только внутри DnD Table. Запустите DnD Table.exe.</p>';
     return;
   }
 

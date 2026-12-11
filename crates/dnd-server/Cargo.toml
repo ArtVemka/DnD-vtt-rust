@@ -10,6 +10,7 @@ axum = "0.8"
 socketioxide = "0.18"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "fs"] }
 tower-http = { version = "0.6", features = ["fs", "cors"] }
+tower = { version = "0.5", features = ["util"] }
 serde.workspace = true
 serde_json.workspace = true
 tracing = "0.1"
