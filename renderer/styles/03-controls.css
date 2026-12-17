@@ -20,12 +20,18 @@
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease,
+    transform var(--dur-fast) var(--ease);
   white-space: nowrap;
 }
 
 .btn:hover:not(:disabled) {
   border-color: var(--accent);
+}
+
+/* Отклик на нажатие: кнопка проседает, клик ощущается физически. */
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .btn:disabled {

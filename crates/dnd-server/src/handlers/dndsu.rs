@@ -93,8 +93,13 @@ pub fn register(socket: &SocketRef, table: Arc<Table>) {
                     let mut entries = dndsu::search_local(&cache, category, &query, homebrew);
                     let mut from_cache = true;
                     let mut note: Option<String> = None;
-                    if entries.is_empty() {
-                        // Кеш пуст или совпадений нет: пробуем свежий индекс.
+                    // Автообновление индекса только при пустом кеше: иначе
+                    // каждый запрос без совпадений тянул бы полный индекс
+                    // (защита от спама запросами, ТЗ 3.1).
+                    let cache_empty = cache
+                        .load_index(category, homebrew)
+                        .map_or(true, |cached| cached.is_empty());
+                    if entries.is_empty() && cache_empty {
                         match shared_client() {
                             Ok(client) => {
                                 match dndsu::refresh_index(client, &cache, category, homebrew).await

@@ -563,7 +563,13 @@ pub fn parse_index(html: &str, category: &str, base_url: &str, is_homebrew: bool
         let Some(href) = link.value().attr("href") else {
             continue;
         };
-        if !href.starts_with(&format!("/{category}/")) {
+        // На homebrew-страницах ссылки ведут на /homebrew/<category>/...
+        let expected_prefix = if is_homebrew {
+            format!("/homebrew/{category}/")
+        } else {
+            format!("/{category}/")
+        };
+        if !href.starts_with(&expected_prefix) {
             continue;
         }
         let id = item.value().attr("data-id").unwrap_or("").to_string();
@@ -744,6 +750,22 @@ mod tests {
         assert_eq!(entries[0]["meta"], "CR 1/4");
         assert_eq!(entries[0]["url"], "https://dnd.su/bestiary/4-goblin/");
         assert_eq!(entries[0]["is_homebrew"], false);
+    }
+
+    #[test]
+    fn parses_homebrew_index() {
+        // Живая разметка /homebrew/bestiary/index-list/: ссылки ведут на
+        // /homebrew/<category>/<id>-slug/, а не на /<category>/.
+        let html = r#"<div class='col list-item-wrapper' data-id='1000'>
+<a href='/homebrew/bestiary/1000-ice-elemental/'><div class='list-item-title'>Ледяной элементаль</div></a>
+<span data-search="Ледяной элементаль,Ice elemental,"></span>
+</div>"#;
+        let entries = parse_index(html, "bestiary", "https://dnd.su", true).expect("homebrew");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["url"], "https://dnd.su/homebrew/bestiary/1000-ice-elemental/");
+        assert_eq!(entries[0]["is_homebrew"], true);
+        // Официальный разбор не должен ловить homebrew-ссылки.
+        assert!(parse_index(html, "bestiary", "https://dnd.su", false).is_err());
     }
 
     #[test]

@@ -12,6 +12,8 @@
 .layout {
   flex: 1;
   display: grid;
+  /* Ручки сворачивания панелей позиционируются относительно раскладки. */
+  position: relative;
   --left-col: 300px;
   /* Ширина, которую мастер выбрал перетаскиванием. Живёт отдельно от
      --right-col: свёрнутая панель задаёт --right-col = 54px, и если бы она
@@ -22,6 +24,10 @@
   --right-col: var(--right-user-width, var(--right-default));
   /* Высота нижней панели: та же мысль, что у ширины, только по вертикали. */
   --right-row: var(--right-user-height, minmax(170px, 30vh));
+  /* То же значение длинны для позиционирования горизонтальной ручки: в calc
+     minmax() не выражается, поэтому по умолчанию берём чистое 30vh. На окнах
+     ниже ~567px по высоте ручка встанет неточно на пару десятков пикселей. */
+  --right-row-pos: var(--right-user-height, 30vh);
   /* Порядок треков обязан совпадать с порядком детей в index.html:
      левая колонка, карта, разделитель, правая колонка. Grid раскладывает
      элементы по трекам по порядку, и при несовпадении карта уезжает в
@@ -40,6 +46,58 @@
 .col--center { grid-area: center; }
 .col--right { grid-area: right; }
 .col-resizer--right { grid-area: gap; }
+
+/* Ручка сворачивания панели: плавает на границе между панелью и столом, в
+   по центру по вертикали, и остаётся на виду в обоих состояниях. Свёрнутая левая
+   панель (--left-col: 0) уводит ручку к левому краю стола, свёрнутая правая
+   (--right-col: 54px) — к иконкам вкладок. */
+.panel-handle {
+  position: absolute;
+  z-index: 40;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 68px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  transition:
+    color 120ms var(--ease),
+    border-color 120ms var(--ease),
+    background 120ms var(--ease);
+}
+
+.panel-handle:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--surface-3);
+}
+
+.panel-handle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.panel-handle--left {
+  /* Центр между левой панелью и её 12-пиксельным зазором до стола. */
+  left: calc(var(--left-col) + 18px);
+  transform: translate(-50%, -50%);
+}
+
+.panel-handle--right {
+  /* Тот же зазор, но с правой стороны: правая колонка прижата к правому краю
+     раскладки с отступом 12px, разделитель между колонками занимает 6px. */
+  right: calc(var(--right-col) + 18px);
+  transform: translate(50%, -50%);
+}
 
 /* Панель вкладок под картой. На широком мониторе карта от этого выигрывает,
    а на узком — наоборот, но выбирает мастер, и переключение мгновенное:
@@ -60,6 +118,19 @@
 /* Свёрнутая панель внизу: вкладки уезжают в иконки, а сама панель — в полоску. */
 .layout.is-right-bottom.is-right-collapsed {
   --right-row: 54px;
+  --right-row-pos: 54px;
+}
+
+/* Панель под картой: ручка лёгкая, горизонтальная и лежит на границе между
+     картой и панелью, а не справа от неё. */
+.layout.is-right-bottom .panel-handle--right {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: calc(var(--right-row-pos) + 18px);
+  width: 68px;
+  height: 22px;
+  transform: translate(-50%, 50%);
 }
 
 /* Свёрнутая панель внизу: иконки вкладок встают в ряд, а не столбиком. */
@@ -99,7 +170,18 @@ body.is-resizing * {
   cursor: col-resize !important;
 }
 
-/* Панели можно свернуть: слева — совсем, справа — до иконок вкладок. */
+/* Панели можно свернуть: слева — совсем, справа — до иконок вкладок.
+   Сворачивание анимируется: треки грида плавно уезжают и возвращаются.
+   Во время перетаскивания разделителя анимация выключена, иначе колонка
+   тянулась бы с опозданием за мышью. */
+.layout {
+  transition: grid-template-columns 0.22s var(--ease, ease), grid-template-rows 0.22s var(--ease, ease);
+}
+
+body.is-resizing .layout {
+  transition: none;
+}
+
 .layout.is-left-collapsed {
   --left-col: 0px;
   /* Убираем переполнение: при свёртывании элементы не вылазят за границы контента. */
@@ -454,7 +536,12 @@ body.is-resizing * {
     color var(--dur-fast) var(--ease),
     background var(--dur-fast) var(--ease),
     border-color var(--dur-fast) var(--ease),
-    box-shadow var(--dur-fast) var(--ease);
+    box-shadow var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+
+.tabs__btn:active {
+  transform: scale(0.96);
 }
 
 .tabs__icon {

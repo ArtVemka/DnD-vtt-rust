@@ -225,8 +225,6 @@
       <header class="topbar">
         <div class="topbar__left">
           <button id="btn-leave" class="btn btn--ghost" type="button">← Выйти</button>
-          <button id="btn-panel-left" class="btn btn--ghost btn--tiny" type="button"
-                  aria-label="Панель участников">◀</button>
           <div class="topbar__titles">
             <div id="table-campaign" class="topbar__title">Кампания</div>
             <div id="table-sub" class="topbar__sub muted">—</div>
@@ -245,8 +243,6 @@
                     title="Поиск по кампании (Ctrl+K)" aria-label="Поиск"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-magnifier"/></svg><span class="btn__label">Поиск</span></button>
             <button id="btn-undo" class="btn btn--ghost btn--tiny btn--icon" type="button"
                     title="Отменить последнее действие мастера" aria-label="Отменить" hidden><span class="btn__label">Отменить</span></button>
-            <button id="btn-panel-right" class="btn btn--ghost btn--tiny" type="button"
-                    aria-label="Панель стола">▸</button>
             <button id="btn-settings-table" class="btn btn--ghost btn--tiny btn--icon" type="button"
                     title="Настройки" aria-label="Настройки"><span class="btn__label">Настройки</span></button>
           </div>
@@ -266,6 +262,13 @@
       </header>
 
       <div class="layout">
+        <!-- Ручки сворачивания панелей: живут на границе панели и стола и не
+             прячутся в верхнем баре среди других кнопок. Свернутое состояние
+             не теряет: ручка остаётся на месте в обоих положениях. -->
+        <button id="btn-panel-left" class="panel-handle panel-handle--left" type="button"
+                aria-label="Панель участников и адресов">◀</button>
+        <button id="btn-panel-right" class="panel-handle panel-handle--right" type="button"
+                aria-label="Панель стола: чат, кубики, лист и фишки">▸</button>
         <aside class="col col--left">
           <div class="panel" data-panel="participants">
             <div class="panel__title">

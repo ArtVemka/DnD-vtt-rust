@@ -8,9 +8,22 @@
  * объёмная кость, а не как плоский шестиугольник.
  */
 (function initDice3D(global) {
-  const GOLD = [236, 202, 134];
-  const DARK = [96, 58, 22];
-  const INK = 'rgba(74, 45, 16, 0.92)';
+  /** Скины: тело кости (светлая и тёмная половины градиента по освещению),
+   *  цвет кромок и цифр. Выбор хранит приложение, по умолчанию золото. */
+  const SKINS = {
+    gold: { label: 'Золото', light: [236, 202, 134], dark: [96, 58, 22], ink: 'rgba(74, 45, 16, 0.92)', value: '#2a1a0d' },
+    night: { label: 'Ночь', light: [126, 136, 156], dark: [22, 26, 36], ink: 'rgba(8, 10, 16, 0.9)', value: '#e9edf5' },
+    ruby: { label: 'Рубин', light: [216, 98, 88], dark: [86, 16, 22], ink: 'rgba(42, 6, 10, 0.9)', value: '#ffeae6' },
+    emerald: { label: 'Изумруд', light: [112, 192, 142], dark: [16, 66, 44], ink: 'rgba(6, 30, 18, 0.9)', value: '#eafff2' },
+    sapphire: { label: 'Сапфир', light: [110, 142, 222], dark: [20, 34, 90], ink: 'rgba(8, 14, 42, 0.9)', value: '#e9efff' },
+    bone: { label: 'Кость', light: [238, 230, 210], dark: [118, 102, 78], ink: 'rgba(58, 48, 34, 0.9)', value: '#3a2f1e' }
+  };
+  let skin = SKINS.gold;
+
+  function setSkin(id) {
+    skin = SKINS[id] || SKINS.gold;
+  }
+
   const LIGHT = normalize([-0.45, 0.72, 0.62]);
   const CACHE = new Map();
 
@@ -129,22 +142,23 @@
     return [x, y, z];
   }
 
-  function project(vertex, size, lift = 0) {
-    const camera = 3.4;
+  function project(vertex, size, lift = 0, shift = 0) {
+    const camera = 4.2;
     const factor = camera / (camera - vertex[2]);
-    // Подброшенная кость ближе к камере: чуть крупнее и выше на экране.
-    const scale = size * 0.42 * (1 + lift * 0.06);
+    // Камера отъезжает, пока кость в воздухе: весь полёт вместе с тенью
+    // влезает в канвас, и ни один кадр не обрезается по краям.
+    const scale = (size * 0.3) / (1 + 0.5 * lift);
     return [
-      size / 2 + vertex[0] * scale * factor,
-      size / 2 - lift * size * 0.45 - vertex[1] * scale * factor
+      size / 2 + shift + vertex[0] * scale * factor,
+      size / 2 - lift * size * 0.28 - vertex[1] * scale * factor
     ];
   }
 
   function shade(intensity) {
     const mix = Math.max(0, Math.min(1, intensity));
-    return `rgb(${Math.round(DARK[0] + (GOLD[0] - DARK[0]) * mix)}, `
-      + `${Math.round(DARK[1] + (GOLD[1] - DARK[1]) * mix)}, `
-      + `${Math.round(DARK[2] + (GOLD[2] - DARK[2]) * mix)})`;
+    return `rgb(${Math.round(skin.dark[0] + (skin.light[0] - skin.dark[0]) * mix)}, `
+      + `${Math.round(skin.dark[1] + (skin.light[1] - skin.dark[1]) * mix)}, `
+      + `${Math.round(skin.dark[2] + (skin.light[2] - skin.dark[2]) * mix)})`;
   }
 
   function polygonArea(points) {
@@ -299,27 +313,27 @@
     context.font = `700 ${fontSize}px "Cinzel", Georgia, serif`;
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.fillStyle = '#2a1a0d';
+    context.fillStyle = skin.value;
     context.fillText(text, 0, 0);
     context.restore();
   }
 
-  function draw(context, shape, size, ax, ay, az, value, showValue, target, lift = 0, valueAlpha = 1) {
+  function draw(context, shape, size, ax, ay, az, value, showValue, target, lift = 0, shift = 0, valueAlpha = 1) {
     context.clearRect(0, 0, size, size);
 
     const glow = context.createRadialGradient(
       size / 2, size / 2, size * 0.12,
       size / 2, size / 2, size * 0.54
     );
-    glow.addColorStop(0, 'rgba(231, 203, 146, 0.22)');
-    glow.addColorStop(1, 'rgba(231, 203, 146, 0)');
+    glow.addColorStop(0, `rgba(${skin.light[0]}, ${skin.light[1]}, ${skin.light[2]}, 0.22)`);
+    glow.addColorStop(1, `rgba(${skin.light[0]}, ${skin.light[1]}, ${skin.light[2]}, 0)`);
     context.fillStyle = glow;
     context.fillRect(0, 0, size, size);
 
     // Тень на столе: пока кость в воздухе, она шире и мягче.
     const air = Math.max(0, Math.min(1, lift));
     context.save();
-    context.translate(size / 2, size * 0.88);
+    context.translate(size / 2 + shift, size * 0.88);
     context.scale(1, 0.28);
     const shadowRadius = size * (0.30 + 0.14 * air);
     const shadow = context.createRadialGradient(0, 0, 0, 0, 0, shadowRadius);
@@ -348,7 +362,7 @@
 
     const line = Math.max(1, size * 0.014);
     for (const face of faces) {
-      const projected = face.points.map((point) => project(point, size, lift));
+      const projected = face.points.map((point) => project(point, size, lift, shift));
       face.projected = projected;
       face.area = polygonArea(projected);
       context.beginPath();
@@ -360,7 +374,7 @@
       const light = 0.32 + 0.68 * Math.max(0, dot(face.normal, LIGHT));
       context.fillStyle = shade(light);
       context.fill();
-      context.strokeStyle = INK;
+      context.strokeStyle = skin.ink;
       context.lineWidth = line;
       context.stroke();
 
@@ -425,25 +439,32 @@
     const finalZ = final.az;
     const settleTime = mini ? 0.26 : 0.42;
 
-    // Кость подбрасывается, летит по гравитации, отскакивает и теряет
-    // вращение от трения о стол. Начальная закрутка случайна по оси, поэтому
-    // каждый бросок падает по-своему.
-    const GRAVITY = 18;
-    const RESTITUTION = 0.45;
-    const AIR_DRAG = 0.8;
-    const TABLE_DRAG = 7;
+    // Бросок как в Baldur's Gate 3: кость влетает из-за кадра с краю стола,
+    // кувыркается всем корпусом, отскакивает от стола два-три раза, сохраняя
+    // горизонтальный импульс, скользит по столу по инерции и затихает у центра кадра. Каждый удар подкручивает вращение случайным моментом импульса,
+    // а ось кувырка медленно прецессирует, чтобы кость не крутилась
+    // пропеллером вокруг одной оси.
+    const GRAVITY = 20;
+    const RESTITUTION = 0.42;
+    const AIR_DRAG = 0.6;
+    const TABLE_DRAG = 6;
+    const FRICTION = 3.0;
+    const side = Math.random() < 0.5 ? -1 : 1;
     const state = {
       ax: 0,
       ay: 0,
       az: 0,
-      height: 0,
-      velocity: mini ? 2.7 : 3.2,
-      wx: (Math.random() * 2 - 1) * 13,
-      wy: (Math.random() * 2 - 1) * 15,
-      wz: (Math.random() * 2 - 1) * 8
+      height: mini ? 0.35 : 0.5,
+      velocity: mini ? -1.2 : -1.5,
+      x: side * 0.55,
+      vx: -side * (mini ? 0.9 : 1.2),
+      wx: (Math.random() * 2 - 1) * 20,
+      wy: (Math.random() * 2 - 1) * 22,
+      wz: (Math.random() * 2 - 1) * 12
     };
     let last = started;
     let restAt = 0;
+    let targetX = 0;
     let frame = 0;
 
     // Кратчайший поворот между углами, чтобы доводка не крутила лишний оборот.
@@ -463,35 +484,68 @@
       while (remaining > 0) {
         const step = Math.min(remaining, 1 / 120);
         remaining -= step;
-        const air = state.height > 0.001 || state.velocity > 0;
+        const air = state.height > 0.0005 || state.velocity > 0;
         const decay = Math.exp(-(air ? AIR_DRAG : TABLE_DRAG) * step);
         state.wx *= decay;
         state.wy *= decay;
         state.wz *= decay;
+        if (air) {
+          // Прецессия: вектор угловой скорости медленно уходит вбок, кувырок
+          // выглядит хаотичным, как у реальной подброшенной кости.
+          const p = 1.6 * step;
+          const cos = Math.cos(p);
+          const sin = Math.sin(p);
+          const nwx = state.wx * cos + state.wz * sin;
+          state.wz = -state.wx * sin + state.wz * cos;
+          state.wx = nwx;
+        }
         state.ax += state.wx * step;
         state.ay += state.wy * step;
         state.az += state.wz * step;
+
+        // Горизонталь: в воздухе кость несёт импульс броска, на столе её
+        // останавливает постоянное трение (кулоновское, не экспоненциальное).
+        state.x += state.vx * step;
+        if (restAt) {
+          // После остановки кость доезжает к точке у центра кадра.
+          state.x += (targetX - state.x) * Math.min(1, 6 * step);
+          state.vx = 0;
+        } else if (air) {
+          state.vx *= Math.exp(-0.5 * step);
+        } else if (state.vx !== 0) {
+          const drop = FRICTION * step;
+          state.vx = Math.abs(state.vx) <= drop ? 0 : state.vx - Math.sign(state.vx) * drop;
+        }
 
         state.velocity -= GRAVITY * step;
         state.height += state.velocity * step;
         if (state.height <= 0) {
           state.height = 0;
-          if (state.velocity < -0.7) {
-            // Удар: скорость вверх и вращение гасятся столом.
-            state.velocity = -state.velocity * RESTITUTION;
-            state.wx *= 0.5;
-            state.wy *= 0.5;
-            state.wz *= 0.5;
+          const impact = -state.velocity;
+          if (impact > 0.9) {
+            // Удар: стол отбивает кость вверх, гасит горизонталь и случайным
+            // моментом импульса подкручивает вращение — каждый отскок
+            // кувыркается по-своему.
+            state.velocity = impact * RESTITUTION;
+            const kick = Math.min(7, impact * 1.6);
+            state.wx += (Math.random() * 2 - 1) * kick;
+            state.wy += (Math.random() * 2 - 1) * kick;
+            state.wz += (Math.random() * 2 - 1) * kick * 0.6;
+            state.vx = state.vx * 0.7 + (Math.random() * 2 - 1) * 0.05;
           } else {
             state.velocity = 0;
-            if (!restAt) restAt = elapsed;
+            // Кость «легла», только когда перестала и скользить.
+            if (!restAt && Math.abs(state.vx) < 0.05) {
+              restAt = elapsed;
+              targetX = (Math.random() * 2 - 1) * 0.05;
+            }
           }
         }
       }
 
       // Если окно было свёрнуто и кадры не шли, не ждём физику вечно:
       // доводим кость к грани по времени.
-      if (!restAt && elapsed > (mini ? 1.1 : 1.6)) restAt = elapsed;
+      if (!restAt && elapsed > (mini ? 1.3 : 1.9)) restAt = elapsed;
 
       // Доводка к выигравшей грани идёт как трение: быстро в начале,
       // плавно в конце.
@@ -501,20 +555,34 @@
       const ay = state.ay + shortest(state.ay, finalY) * eased;
       const az = state.az + shortest(state.az, finalZ) * eased;
       // Число проступает после остановки, а не вспыхивает.
-      const fade = restAt
-        ? Math.min(1, Math.max(0, (elapsed - restAt - settleTime) / 0.18))
+      const fade = restAt && pendingValue && elapsed - restAt >= settleTime
+        ? Math.min(1, (elapsed - Math.max(restAt + settleTime, attachAt)) / 0.18)
         : 0;
-      const showValue = !mini && Boolean(value) && fade > 0;
-      draw(context, shape, size, ax, ay, az, value, showValue, target, state.height, fade);
+      // Без числа кадр останавливается сразу после доводки, иначе кость
+      // без результата крутилась бы все шесть секунд зря.
+      const over = pendingValue
+        ? fade >= 1
+        : restAt && elapsed - restAt > settleTime + 0.1;
 
-      if (fade < 1 && elapsed < 6) {
+      const showValue = !mini && Boolean(pendingValue) && fade > 0;
+      draw(context, shape, size, ax, ay, az, pendingValue, showValue, target, state.height, state.x * size * 0.3, fade);
+
+      if (!over) {
         frame = requestAnimationFrame(tick);
       }
     };
     frame = requestAnimationFrame(tick);
 
-    return () => cancelAnimationFrame(frame);
+    const setValue = (next) => {
+      if (!next || pendingValue || !host.isConnected) return;
+      pendingValue = String(next);
+      attachAt = (performance.now() - started) / 1000;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
+    };
+
+    return { host, sides: Number(sides) || 20, setValue };
   }
 
-  global.DnDDice3D = { mount };
+  global.DnDDice3D = { mount, SKINS, setSkin };
 }(window));

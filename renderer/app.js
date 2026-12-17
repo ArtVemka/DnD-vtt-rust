@@ -33,6 +33,8 @@
   const AUTOSAVE_CHOICES = [15, 30, 60, 300];
   /** Раздел настроек, открытый в прошлый раз. */
   const SETTINGS_SECTION_KEY = 'dnd-table.settingsSection';
+  /** Скин кубиков: выбор в настройках, живёт на этом компьютере. */
+  const DICE_SKIN_KEY = 'dnd-table.diceSkin';
   /** Ширина правой колонки в пикселях: её тянут мышью, а результат переживает
    *  перезапуск, иначе пришлось бы подстраивать её заново каждую партию. */
   const RIGHT_WIDTH_KEY = 'dnd-table.rightWidth';
@@ -165,6 +167,18 @@ let chosenSheetId = null;
       node.classList.add('is-out');
       setTimeout(() => node.remove(), 300);
     }, timeout);
+  }
+
+  // Закрытие оверлея с анимацией: класс is-closing проигрывает уход, и лишь
+  // потом оверлей убирается из DOM. При выключенной анимации удаляем сразу.
+  function closeOverlay(overlay) {
+    if (!overlay || overlay.classList.contains('is-closing')) return;
+    if (document.documentElement.dataset.motion === 'off') {
+      closeOverlay(overlay);
+      return;
+    }
+    overlay.classList.add('is-closing');
+    setTimeout(() => overlay.remove(), 220);
   }
 
   window.addEventListener('dnd-sound-error', (event) => {
@@ -556,7 +570,7 @@ let chosenSheetId = null;
       const close = (value) => {
         document.removeEventListener('keydown', onKey);
         release();
-        overlay.remove();
+        closeOverlay(overlay);
         resolve(value);
       };
       const onKey = (event) => {
@@ -3375,7 +3389,7 @@ let chosenSheetId = null;
     const closeModal = () => {
       document.removeEventListener('keydown', keyHandler);
       release();
-      overlay.remove();
+      closeOverlay(overlay);
     };
     close.addEventListener('click', closeModal);
     overlay.addEventListener('pointerdown', (event) => {
@@ -3545,7 +3559,7 @@ let chosenSheetId = null;
     const closeModal = () => {
       document.removeEventListener('keydown', keyHandler);
       release();
-      overlay.remove();
+      closeOverlay(overlay);
     };
     close.addEventListener('click', closeModal);
     overlay.addEventListener('pointerdown', (event) => {
@@ -4834,7 +4848,7 @@ let chosenSheetId = null;
     save.type = 'button';
     const close = () => {
       document.removeEventListener('keydown', onKey);
-      overlay.remove();
+      closeOverlay(overlay);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') close();
@@ -6370,7 +6384,7 @@ let chosenSheetId = null;
     const close = () => {
       document.removeEventListener('keydown', onKey);
       release();
-      overlay.remove();
+      closeOverlay(overlay);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') {
@@ -6421,7 +6435,7 @@ let chosenSheetId = null;
     const close = () => {
       document.removeEventListener('keydown', onKey);
       release();
-      overlay.remove();
+      closeOverlay(overlay);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') {
@@ -7488,6 +7502,41 @@ let chosenSheetId = null;
     renderThemeBox();
     appearancePanel.appendChild(themeBox);
 
+    // Скины кубиков: палитра хранится локально, dice3d подхватит её на
+    // следующем броске. Уже остановившиеся кости остаются старого цвета.
+    if (window.DnDDice3D) {
+      const diceBox = el('div', 'box');
+      diceBox.appendChild(el('div', 'box__title', 'Кубики'));
+      const skinRow = el('div', 'settings__row');
+      skinRow.appendChild(el('span', 'settings__label', 'Скин костей'));
+      const skinSwatches = el('div', 'accent-row');
+      const currentSkin = localStorage.getItem(DICE_SKIN_KEY) || 'gold';
+      for (const [id, meta] of Object.entries(window.DnDDice3D.SKINS)) {
+        const swatch = el('button', 'accent-swatch');
+        swatch.type = 'button';
+        swatch.title = meta.label;
+        swatch.setAttribute('aria-label', `Скин кубиков: ${meta.label}`);
+        const [r1, g1, b1] = meta.light;
+        const [r2, g2, b2] = meta.dark;
+        swatch.style.setProperty('--swatch',
+          `linear-gradient(135deg, rgb(${r1}, ${g1}, ${b1}), rgb(${r2}, ${g2}, ${b2}))`);
+        if (id === currentSkin) swatch.classList.add('is-on');
+        swatch.addEventListener('click', () => {
+          window.DnDDice3D.setSkin(id);
+          localStorage.setItem(DICE_SKIN_KEY, id);
+          for (const node of skinSwatches.children) node.classList.remove('is-on');
+          swatch.classList.add('is-on');
+          toast(`Скин кубиков: ${meta.label}`, 'ok');
+        });
+        skinSwatches.appendChild(swatch);
+      }
+      skinRow.appendChild(skinSwatches);
+      diceBox.appendChild(skinRow);
+      diceBox.appendChild(el('div', 'box__note',
+        'Скин применяется к новым броскам; выбор сохраняется на этом компьютере.'));
+      appearancePanel.appendChild(diceBox);
+    }
+
     const soundBox = el('div', 'box');
     soundBox.appendChild(el('div', 'box__title', 'Звук'));
     const sound = window.DnDSound;
@@ -7855,7 +7904,7 @@ const gridRow = el('div', 'settings__row');
       settingsPanelPosition = null;
       document.removeEventListener('keydown', onKey);
       release();
-      overlay.remove();
+      closeOverlay(overlay);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') dismiss();
@@ -7981,7 +8030,11 @@ const gridRow = el('div', 'settings__row');
     }
     const right = $('#btn-panel-right');
     if (right) {
-      right.textContent = rightCollapsed ? '◂' : '▸';
+      // В нижнем режиме ручка горизонтальная: стрелки смотрят вверх/вниз.
+      const bottomMode = rightPanelPosition() === 'bottom';
+      right.textContent = rightCollapsed
+        ? (bottomMode ? '▴' : '◂')
+        : (bottomMode ? '▾' : '▸');
       right.title = rightCollapsed
         ? 'Развернуть панель чата, кубиков, листа и фишек'
         : 'Свернуть панель до иконок';
@@ -9001,6 +9054,8 @@ const gridRow = el('div', 'settings__row');
   }
 
   bindUi();
+  // Сохранённый скин костей включаем до первого броска.
+  if (window.DnDDice3D) window.DnDDice3D.setSkin(localStorage.getItem(DICE_SKIN_KEY));
   updateConnBadge(false);
   // Главный экран уже активен в разметке, поэтому сцену включаем сразу.
   // Автоплей разрешён на уровне приложения, но если браузер на старой сборке

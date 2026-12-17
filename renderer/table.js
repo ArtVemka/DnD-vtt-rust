@@ -6728,6 +6728,9 @@
      */
     append(message, scroll = true, parent = this.log) {
       const row = el('div', 'chat__msg');
+      // Анимация появления только у живой вставки: renderAll собирает ленту
+      // во фрагмент, и при переподключении триста строк не должны анимироваться.
+      if (parent === this.log) row.classList.add('chat__msg--new');
       if (message.id) row.dataset.messageId = message.id;
       if (message.role === 'dm') row.classList.add('chat__msg--dm');
       if (message.whisper) row.classList.add('chat__msg--whisper');
@@ -6735,6 +6738,7 @@
       // не человек, и подпись автора у них лишняя.
       if (message.system) {
         const system = el('div', 'chat__msg chat__msg--system');
+        if (parent === this.log) system.classList.add('chat__msg--new');
         system.appendChild(el('div', 'chat__system', message.text));
         parent.appendChild(system);
         if (parent === this.log && scroll) this.scrollToEnd();
@@ -6851,8 +6855,14 @@
       close.title = 'Закрыть';
       close.setAttribute('aria-label', 'Закрыть изображение');
       const closeLightbox = () => {
-        overlay.remove();
         document.removeEventListener('keydown', onKey);
+        if (document.documentElement.dataset.motion === 'off') {
+          overlay.remove();
+          return;
+        }
+        // Уход с анимацией: класс проигрывает затухание, DOM чистим потом.
+        overlay.classList.add('is-closing');
+        setTimeout(() => overlay.remove(), 220);
       };
       const onKey = (event) => {
         if (event.key === 'Escape') closeLightbox();
@@ -7123,24 +7133,33 @@
       const parsed = DnDDice.parseFormula(formula);
       const sides = parsed.ok ? parsed.sides : 20;
       const count = parsed.ok ? Math.min(parsed.count, 6) : 1;
-      const tumbler = el('span', 'dice__tumbler');
-      tumbler.dataset.count = String(count);
-      for (let index = 0; index < count; index += 1) {
-        const die = el('span', `dice__tumbler-die dice__tumbler-die--d${sides}`);
-        // Разный ритм у каждой кости: синхронные кубики выглядят как гифка.
-        die.style.setProperty('--tumble-i', String(index));
-        if (window.DnDDice3D) {
-          die.classList.add('dice3d-host', 'dice3d-host--mini');
-          window.DnDDice3D.mount(die, sides, '', { size: 30, mini: true });
-        } else {
-          die.textContent = `d${sides}`;
+      this.dice3d = null;
+      if (count === 1 && window.DnDDice3D) {
+        // Одиночная кость сразу конечного размера: результат не должен
+        // вырастать из миниатюрной кости в гигантскую.
+        const host = el('span', `dice__last-value is-die dice__last-value--d${sides} dice3d-host`);
+        this.last.appendChild(host);
+        this.dice3d = window.DnDDice3D.mount(host, sides, '', { size: 168 });
+      } else {
+        const tumbler = el('span', 'dice__tumbler');
+        tumbler.dataset.count = String(count);
+        for (let index = 0; index < count; index += 1) {
+          const die = el('span', `dice__tumbler-die dice__tumbler-die--d${sides}`);
+          // Разный ритм у каждой кости: синхронные кубики выглядят как гифка.
+          die.style.setProperty('--tumble-i', String(index));
+          if (window.DnDDice3D) {
+            die.classList.add('dice3d-host', 'dice3d-host--mini');
+            window.DnDDice3D.mount(die, sides, '', { size: 30, mini: true });
+          } else {
+            die.textContent = `d${sides}`;
+          }
+          tumbler.appendChild(die);
         }
-        tumbler.appendChild(die);
+        if (parsed.ok && parsed.count > count) {
+          tumbler.appendChild(el('span', 'dice__tumbler-more', `+${parsed.count - count}`));
+        }
+        this.last.appendChild(tumbler);
       }
-      if (parsed.ok && parsed.count > count) {
-        tumbler.appendChild(el('span', 'dice__tumbler-more', `+${parsed.count - count}`));
-      }
-      this.last.appendChild(tumbler);
       // Перезапуск анимации: без перечитывания класса она не начнётся снова.
       void this.last.offsetWidth;
       this.rollTimer = setTimeout(() => this.finishRolling(), this.minRollMs);
@@ -7161,8 +7180,9 @@
       this.pendingResult = null;
       if (roll) {
         this.showLast(roll);
-      } else if (!this.last.querySelector('.dice__last-value')) {
+      } else {
         // Бросок отклонён или ответ не пришёл: пустая плашка не нужна.
+        this.dice3d = null;
         this.last.hidden = true;
         this.last.innerHTML = '';
       }
@@ -7173,6 +7193,8 @@
      * @param {object} roll
      */
     showLast(roll) {
+      const live = this.dice3d;
+      this.dice3d = null;
       this.last.hidden = false;
       this.last.classList.remove('is-tumbling', 'is-rolling', 'is-crit', 'is-fumble');
       this.last.innerHTML = '';
@@ -7181,16 +7203,25 @@
       const values = Array.isArray(roll.values) ? roll.values : [];
       const sides = Number(roll.sides) || null;
       const single = known && values.length === 1 && sides;
-      const value = el('span',
-        `dice__last-value${single ? ` is-die dice__last-value--d${sides}` : ''}`,
-        single ? '' : (known ? String(roll.result) : '?'));
-      if (!known) value.classList.add('is-secret');
-      value.classList.add('is-pop');
       if (single && window.DnDDice3D) {
-        value.classList.add('dice3d-host');
-        window.DnDDice3D.mount(value, sides, String(roll.result), { size: 120 });
+        if (live && live.sides === sides) {
+          // Та же самая кость, что уже крутилась: число проступает на ней,
+          // без второго влёта и скачка размера.
+          live.setValue(String(roll.result));
+          this.last.appendChild(live.host);
+        } else {
+          const value = el('span', `dice__last-value is-die dice__last-value--d${sides} dice3d-host`);
+          window.DnDDice3D.mount(value, sides, String(roll.result), { size: 168 });
+          this.last.appendChild(value);
+        }
+      } else {
+        const value = el('span',
+          `dice__last-value${single ? ` is-die dice__last-value--d${sides}` : ''}`,
+          single ? '' : (known ? String(roll.result) : '?'));
+        if (!known) value.classList.add('is-secret');
+        value.classList.add('is-pop');
+        this.last.appendChild(value);
       }
-      this.last.appendChild(value);
       // Исход проверки: «попадание по КД 12», «успех (СЛ 15)». Раньше это
       // писала строка чата, теперь бросок объясняет себя сам.
       if (roll.note) this.last.appendChild(el('span', 'dice__verdict', roll.note));

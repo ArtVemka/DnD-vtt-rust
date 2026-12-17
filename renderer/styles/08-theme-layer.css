@@ -1255,6 +1255,28 @@ body > * {
   animation: dnd-modal-in var(--dur) var(--ease-back) both;
 }
 
+/* Уход модалки: зеркало появления. Оверлей висит в DOM ещё 220 мс
+   (closeOverlay в app.js), пока анимация доигрывает. */
+@keyframes dnd-veil-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes dnd-modal-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: scale(0.95) translateY(10px); }
+}
+
+.modal-overlay.is-closing {
+  animation: dnd-veil-out 0.2s var(--ease) both;
+  pointer-events: none;
+}
+
+.modal-overlay.is-closing .modal,
+.modal-overlay.is-closing .dialog {
+  animation: dnd-modal-out 0.2s var(--ease) both;
+}
+
 /* ---------------------------------------------------------------- Фишки */
 
 /*
@@ -2718,6 +2740,9 @@ body::after {
 .dice__last {
   position: relative;
   overflow: hidden;
+  /* Плашка броска всегда одного размера: одиночная кость, несколько граней
+     и вердикт не должны менять её высоту от броска к броску. */
+  min-height: 232px;
 }
 
 .dice__last::before {
