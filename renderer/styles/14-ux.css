@@ -67,6 +67,17 @@
   box-shadow: var(--panel-shadow);
 }
 
+/* Выпадающие меню карты (сетка, шаблон) открываются поверх плавающего тулбара,
+   а не под ним, и стартуют ниже его полос. */
+.mapview .map-grid-menu {
+  z-index: 35;
+  top: 162px;
+}
+
+.mapview.is-menus-collapsed .map-grid-menu {
+  top: 54px;
+}
+
 /* --- Тайм-чип в топбаре --- */
 
 .time-pop {

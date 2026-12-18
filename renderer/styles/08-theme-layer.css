@@ -116,25 +116,9 @@ body > * {
 [data-theme='standart'] body::before {
   opacity: 1;
   background:
-    radial-gradient(42% 32% at 50% 108%, color-mix(in srgb, var(--info) 11%, transparent), transparent 70%),
-    radial-gradient(30% 26% at 8% 18%, color-mix(in srgb, var(--info) 7%, transparent), transparent 72%),
-    radial-gradient(26% 24% at 92% 72%, color-mix(in srgb, var(--gold) 5%, transparent), transparent 72%),
-    radial-gradient(1.6px 1.6px at 8% 18%, color-mix(in srgb, var(--text) 46%, transparent), transparent 60%),
-    radial-gradient(1.2px 1.2px at 17% 62%, color-mix(in srgb, var(--text) 32%, transparent), transparent 60%),
-    radial-gradient(1.4px 1.4px at 24% 34%, color-mix(in srgb, var(--gold) 36%, transparent), transparent 60%),
-    radial-gradient(1.1px 1.1px at 31% 84%, color-mix(in srgb, var(--text) 30%, transparent), transparent 60%),
-    radial-gradient(1.7px 1.7px at 38% 12%, color-mix(in srgb, var(--text) 42%, transparent), transparent 60%),
-    radial-gradient(1.2px 1.2px at 45% 54%, color-mix(in srgb, var(--text) 28%, transparent), transparent 60%),
-    radial-gradient(1.5px 1.5px at 53% 88%, color-mix(in srgb, var(--gold) 34%, transparent), transparent 60%),
-    radial-gradient(1.1px 1.1px at 60% 26%, color-mix(in srgb, var(--text) 36%, transparent), transparent 60%),
-    radial-gradient(1.6px 1.6px at 67% 70%, color-mix(in srgb, var(--text) 30%, transparent), transparent 60%),
-    radial-gradient(1.3px 1.3px at 74% 16%, color-mix(in srgb, var(--gold) 32%, transparent), transparent 60%),
-    radial-gradient(1.5px 1.5px at 81% 48%, color-mix(in srgb, var(--text) 40%, transparent), transparent 60%),
-    radial-gradient(1.1px 1.1px at 88% 78%, color-mix(in srgb, var(--text) 28%, transparent), transparent 60%),
-    radial-gradient(1.4px 1.4px at 94% 30%, color-mix(in srgb, var(--gold) 34%, transparent), transparent 60%),
-    radial-gradient(1.2px 1.2px at 12% 48%, color-mix(in srgb, var(--text) 26%, transparent), transparent 60%),
-    radial-gradient(1.3px 1.3px at 48% 8%, color-mix(in srgb, var(--text) 30%, transparent), transparent 60%),
-    radial-gradient(1.5px 1.5px at 64% 92%, color-mix(in srgb, var(--text) 26%, transparent), transparent 60%);
+    radial-gradient(46% 34% at 50% 110%, color-mix(in srgb, var(--info) 12%, transparent), transparent 70%),
+    radial-gradient(34% 28% at 10% 14%, color-mix(in srgb, var(--info) 8%, transparent), transparent 72%),
+    radial-gradient(28% 26% at 90% 70%, color-mix(in srgb, var(--gold) 6%, transparent), transparent 72%);
   animation: theme-drift 40s ease-in-out infinite;
 }
 
@@ -161,13 +145,11 @@ body > * {
 [data-theme='magiya'] body::before {
   opacity: 1;
   background:
-    radial-gradient(2px 2px at 18% 24%, rgba(214, 198, 255, 0.85), transparent 60%),
-    radial-gradient(2px 2px at 72% 16%, rgba(198, 180, 255, 0.7), transparent 60%),
-    radial-gradient(2.5px 2.5px at 46% 62%, rgba(190, 172, 255, 0.75), transparent 60%),
-    radial-gradient(2px 2px at 86% 78%, rgba(214, 198, 255, 0.6), transparent 60%),
-    radial-gradient(2px 2px at 30% 86%, rgba(198, 180, 255, 0.55), transparent 60%),
-    radial-gradient(1.5px 1.5px at 60% 40%, rgba(214, 198, 255, 0.5), transparent 60%),
-    radial-gradient(30% 28% at 50% 50%, rgba(155, 124, 232, 0.14), transparent 72%);
+    radial-gradient(10% 9% at 18% 24%, rgba(214, 198, 255, 0.14), transparent 70%),
+    radial-gradient(8% 7% at 72% 16%, rgba(198, 180, 255, 0.1), transparent 70%),
+    radial-gradient(12% 10% at 46% 62%, rgba(190, 172, 255, 0.12), transparent 70%),
+    radial-gradient(9% 8% at 86% 78%, rgba(214, 198, 255, 0.08), transparent 70%),
+    radial-gradient(30% 28% at 50% 50%, rgba(155, 124, 232, 0.12), transparent 72%);
   animation: theme-pulse 11s ease-in-out infinite;
 }
 
@@ -596,17 +578,15 @@ body > * {
     color var(--dur-fast) var(--ease);
 }
 
-/* Зерно поверхности: косая насечка едва светлее и темнее заливки, чтобы
-   кнопка выглядела резной, а не пластиковой. Псевдоэлемент лежит поверх
-   любого тематического материала и не мешает тексту. */
+/* Зерно поверхности: матовый шум вместо косой насечки, чтобы кнопка
+   выглядела крашеной кожей, а не пластиком с тиснением. */
 .btn::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.018) 0 2px, transparent 2px 4px),
-    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.024) 0 2px, transparent 2px 4px);
+  background: var(--grain);
+  opacity: 0.4;
   pointer-events: none;
 }
 
