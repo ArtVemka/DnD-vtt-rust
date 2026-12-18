@@ -23,17 +23,18 @@
 
 :root,
 [data-theme='standart'] {
-  /* Сталь и ночь: холодный фон, медный акцент мастера и синий игрока. */
-  --bg: #0F0E0D;
-  --bg-deep: #0A0908;
-  --surface: #171513;
-  --surface-2: #201D1A;
-  --surface-3: #2A2622;
-  --border: #2E2924;
-  --border-strong: #3A342C;
-  --text: #EAE4DC;
-  --text-dim: #C2B9AC;
-  --muted: #9A9186;
+  /* Сталь и ночь: холодный графит поверхностей, медный акцент мастера и
+     синий игрока. Единственная холодная тема: она задаёт контраст тёплым. */
+  --bg: #0E1116;
+  --bg-deep: #090B0F;
+  --surface: #151A21;
+  --surface-2: #1C232C;
+  --surface-3: #242D38;
+  --border: #2A3440;
+  --border-strong: #3A4756;
+  --text: #E8ECF1;
+  --text-dim: #B9C2CC;
+  --muted: #8D97A3;
   --accent: #d07d58;
   --accent-hover: #e0916b;
   --accent-soft: rgba(208, 125, 88, 0.15);
@@ -130,9 +131,9 @@
   --mat-leather-2: color-mix(in srgb, var(--surface-2) 76%, var(--bg-deep));
   /* Дневник бросков и карточки: приподнятая тёмная поверхность, а не
      пергамент. Текст на них светлый. */
-  --mat-paper: #201D1A;
-  --mat-paper-ink: #EAE4DC;
-  --mat-rule: color-mix(in srgb, #EAE4DC 14%, transparent);
+  --mat-paper: var(--surface-2);
+  --mat-paper-ink: var(--text);
+  --mat-rule: color-mix(in srgb, var(--text) 14%, transparent);
   --mat-texture-desk: none;
   --mat-texture-surface: none;
   /* Кнопки без ряби: только ровный градиент поверхности, без бликовых
@@ -169,16 +170,18 @@
 
 /* Лес: прохладная зелень, тёмная хвоя и светлый мох. */
 [data-theme='les'] {
-  --bg: #0F0E0D;
-  --bg-deep: #0A0908;
-  --surface: #171513;
-  --surface-2: #201D1A;
-  --surface-3: #2A2622;
-  --border: #2E2924;
-  --border-strong: #3A342C;
-  --text: #EAE4DC;
-  --text-dim: #C2B9AC;
-  --muted: #9A9186;
+  /* Лес: мшистая темь. Поверхности тонированы в зелёный, текст чуть теплее
+     зелени, чтобы читался как свет сквозь кроны. */
+  --bg: #0C110C;
+  --bg-deep: #070A07;
+  --surface: #131B13;
+  --surface-2: #1A251A;
+  --surface-3: #233023;
+  --border: #2A3A2A;
+  --border-strong: #3B503B;
+  --text: #E9EFE2;
+  --text-dim: #BFCDB4;
+  --muted: #93A48A;
   --accent: #6fae5a;
   --accent-hover: #86c46f;
   --accent-soft: rgba(111, 174, 90, 0.16);
@@ -195,16 +198,18 @@
 
 /* Магия: чернильный фиолетовый и светящаясь лоза. */
 [data-theme='magiya'] {
-  --bg: #0F0E0D;
-  --bg-deep: #0A0908;
-  --surface: #171513;
-  --surface-2: #201D1A;
-  --surface-3: #2A2622;
-  --border: #2E2924;
-  --border-strong: #3A342C;
-  --text: #EAE4DC;
-  --text-dim: #C2B9AC;
-  --muted: #9A9186;
+  /* Магия: индиговая ночь. Поверхности в сине-фиолетовый, текст с лавандовым
+     подтоном: интерфейс как страница гримуара при свечах. */
+  --bg: #0E0D15;
+  --bg-deep: #090810;
+  --surface: #161425;
+  --surface-2: #1D1A30;
+  --surface-3: #262140;
+  --border: #2C2747;
+  --border-strong: #3B3560;
+  --text: #EAE7F4;
+  --text-dim: #C2BDD8;
+  --muted: #9691B0;
   --accent: #9b7ce8;
   --accent-hover: #b096f2;
   --accent-soft: rgba(155, 124, 232, 0.18);
@@ -221,16 +226,17 @@
 
 /* Океан: глубокая вода, холодный свет и пена. */
 [data-theme='okean'] {
-  --bg: #0F0E0D;
-  --bg-deep: #0A0908;
-  --surface: #171513;
-  --surface-2: #201D1A;
-  --surface-3: #2A2622;
-  --border: #2E2924;
-  --border-strong: #3A342C;
-  --text: #EAE4DC;
-  --text-dim: #C2B9AC;
-  --muted: #9A9186;
+  /* Океан: глубокая вода. Поверхности в тёмную сине-зелень, текст как пена. */
+  --bg: #0A1114;
+  --bg-deep: #060C0E;
+  --surface: #0F1D22;
+  --surface-2: #15282E;
+  --surface-3: #1C343C;
+  --border: #22404A;
+  --border-strong: #2F5764;
+  --text: #E4F0F2;
+  --text-dim: #B3CDD2;
+  --muted: #88A4AB;
   --accent: #4ea3c4;
   --accent-hover: #6bbcd9;
   --accent-soft: rgba(78, 163, 196, 0.16);
@@ -247,16 +253,18 @@
 
 /* Трактир: тёплое дерево, охра и свечной свет. */
 [data-theme='traktir'] {
-  --bg: #0F0E0D;
-  --bg-deep: #0A0908;
-  --surface: #171513;
-  --surface-2: #201D1A;
-  --surface-3: #2A2622;
-  --border: #2E2924;
-  --border-strong: #3A342C;
-  --text: #EAE4DC;
-  --text-dim: #C2B9AC;
-  --muted: #9A9186;
+  /* Трактир: тёплое дерево с красной охрой. Мягче и теплее стимпанка:
+     здесь дерево и ткань, а не металл. */
+  --bg: #16100A;
+  --bg-deep: #0E0905;
+  --surface: #221810;
+  --surface-2: #2C2015;
+  --surface-3: #382A1C;
+  --border: #3D2E1D;
+  --border-strong: #55402A;
+  --text: #F0E6D8;
+  --text-dim: #D3C3AB;
+  --muted: #A68F74;
   --accent: #d08a3c;
   --accent-hover: #e5a25a;
   --accent-soft: rgba(208, 138, 60, 0.18);
@@ -273,16 +281,18 @@
 
 /* Стимпанк: уголь, латунь и медная патина. */
 [data-theme='par'] {
-  --bg: #0F0E0D;
-  --bg-deep: #0A0908;
-  --surface: #171513;
-  --surface-2: #201D1A;
-  --surface-3: #2A2622;
-  --border: #2E2924;
-  --border-strong: #3A342C;
-  --text: #EAE4DC;
-  --text-dim: #C2B9AC;
-  --muted: #9A9186;
+  /* Стимпанк: оливковая кожа и чёрный металл. Холоднее трактира: латунь
+     и патина читаются как приборная панель мастерской. */
+  --bg: #10110C;
+  --bg-deep: #0A0B07;
+  --surface: #191A12;
+  --surface-2: #212318;
+  --surface-3: #2A2D1F;
+  --border: #333526;
+  --border-strong: #474A33;
+  --text: #ECE9DC;
+  --text-dim: #C4C1AE;
+  --muted: #97947F;
   --accent: #c98a3c;
   --accent-hover: #e3a552;
   --accent-soft: rgba(201, 138, 60, 0.18);

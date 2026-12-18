@@ -5,23 +5,20 @@
  * ================================================================== */
 
 [data-theme] {
-  /* Obsidian: все темы тёмные, тема проявляется только акцентом.
-     Пергамент заменён приподнятой поверхностью, дерево — обсидианом. */
-  --ref-paper: #201D1A;
-  --ref-paper-2: #2A2622;
-  --ref-ink: #EAE4DC;
-  --ref-ink-dim: #9A9186;
-  --ref-wood: #0F0E0D;
-  --ref-wood-2: #171513;
-  --ref-wood-top: #171513;
-  --ref-wood-deep: #0A0908;
-  --ref-wood-hi: #1B1916;
-  --ref-gold: #C89B3C;
-  --ref-gold-2: #E3C889;
+  /* Стол и пергамент справочника берут цвета темы: доска — это тот же
+     материал, что и панели комнаты, индивидуальность остаётся за --accent. */
+  --ref-paper: var(--surface-2);
+  --ref-paper-2: var(--surface-3);
+  --ref-ink: var(--text);
+  --ref-ink-dim: var(--muted);
+  --ref-wood: var(--bg);
+  --ref-wood-2: var(--surface);
+  --ref-wood-top: var(--surface);
+  --ref-wood-deep: var(--bg-deep);
+  --ref-wood-hi: var(--surface-2);
+  --ref-gold: var(--gold);
+  --ref-gold-2: color-mix(in srgb, var(--gold) 65%, var(--text));
 }
-
-/* Светлые переопределения тем убраны: общая obsidian-поверхность у всех
-   тем, индивидуальность остаётся за --accent из 01-tokens.css. */
 
 /* ------------------------------------------------------------- Стол */
 
@@ -41,7 +38,7 @@ body {
     radial-gradient(42% 38% at 100% 100%, rgba(0, 0, 0, 0.55), transparent 70%),
     repeating-linear-gradient(
       91deg,
-      rgba(255, 224, 166, 0.018) 0 1px,
+      color-mix(in srgb, var(--text) 2%, transparent) 0 1px,
       transparent 1px 6px
     ),
     repeating-linear-gradient(
@@ -58,10 +55,10 @@ body {
     radial-gradient(60% 45% at 50% -10%, var(--wash), transparent 66%),
     repeating-linear-gradient(
       3deg,
-      rgba(90, 60, 25, 0.05) 0 2px,
+      color-mix(in srgb, var(--text) 5%, transparent) 0 2px,
       transparent 2px 12px
     ),
-    linear-gradient(180deg, #efe4cd, #d6c3a0);
+    linear-gradient(180deg, var(--surface-2), var(--bg));
 }
 
 /* ------------------------------------------------------------ Топбар */
@@ -72,11 +69,11 @@ body {
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 220, 160, 0.035) 0 2px,
+      color-mix(in srgb, var(--text) 4%, transparent) 0 2px,
       transparent 2px 9px
     ),
     linear-gradient(180deg, var(--ref-wood-hi), var(--ref-wood) 72%, var(--ref-wood-deep));
-  border-bottom: 1px solid #2E2924;
+  border-bottom: 1px solid var(--border);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.03),
     0 10px 26px rgba(0, 0, 0, 0.5);
@@ -142,7 +139,7 @@ body {
     background:
       radial-gradient(120% 160% at 50% 0%, rgba(255, 226, 170, 0.14), transparent 60%),
       linear-gradient(180deg, var(--ref-wood-2), var(--ref-wood-deep));
-    border: 1px solid #2E2924;
+    border: 1px solid var(--border);
     border-radius: 6px;
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.03),
@@ -167,7 +164,7 @@ body {
 #role-badge {
   background: linear-gradient(180deg, var(--surface-2), var(--surface));
   color: var(--ref-gold-2);
-  border: 1px solid color-mix(in srgb, var(--ref-gold) 55%, #2E2924);
+  border: 1px solid color-mix(in srgb, var(--ref-gold) 55%, var(--border));
   border-radius: 999px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
@@ -184,7 +181,7 @@ body {
 #btn-save-campaign {
   background: linear-gradient(180deg, var(--surface-2), var(--surface));
   color: var(--text);
-  border-color: color-mix(in srgb, var(--ref-gold) 45%, #2E2924);
+  border-color: color-mix(in srgb, var(--ref-gold) 45%, var(--border));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.04),
     0 2px 8px rgba(0, 0, 0, 0.4);
@@ -209,7 +206,7 @@ body {
   background:
     radial-gradient(120% 60% at 50% 0%, rgba(255, 255, 255, 0.02), transparent 60%),
     linear-gradient(165deg, var(--surface), var(--bg-deep));
-  border: 1px solid #2E2924;
+  border: 1px solid var(--border);
   border-radius: 6px;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.03),
@@ -224,7 +221,7 @@ body {
 
 .col--left > .panel > .panel__title {
   color: var(--text);
-  border-bottom: 1px solid #2E2924;
+  border-bottom: 1px solid var(--border);
   padding-bottom: 6px;
   font-size: 13px;
   font-weight: 700;
@@ -293,7 +290,7 @@ body {
 
 .col--right .panel--tab {
   background: linear-gradient(180deg, var(--surface), var(--bg-deep));
-  border: 1px solid #2E2924;
+  border: 1px solid var(--border);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 10px 24px rgba(0, 0, 0, 0.4);
@@ -301,14 +298,14 @@ body {
 
 .tabs__btn {
   background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  border: 1px solid #2E2924;
+  border: 1px solid var(--border);
   color: var(--text-dim);
   border-radius: 4px;
   box-shadow: none;
 }
 
 .tabs__btn:hover {
-  border-color: color-mix(in srgb, var(--ref-gold) 50%, #2E2924);
+  border-color: color-mix(in srgb, var(--ref-gold) 50%, var(--border));
   color: var(--text);
 }
 
@@ -327,7 +324,7 @@ body {
   background:
     radial-gradient(58% 48% at 50% 46%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 72%),
     var(--ref-wood-deep);
-  border: 1px solid #2E2924;
+  border: 1px solid var(--border);
   box-shadow:
     inset 0 0 90px rgba(0, 0, 0, 0.55),
     0 12px 34px rgba(0, 0, 0, 0.5);

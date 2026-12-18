@@ -55,7 +55,7 @@
       id: 'standart',
       label: 'Стандартная',
       note: 'сталь, ночь и медь',
-      preview: { bg: '#0b1220', surface: '#111a2b', accent: '#d07d58', text: '#e8edf7' },
+      preview: { bg: '#0E1116', surface: '#151A21', accent: '#d07d58', text: '#E8ECF1' },
       previewLight: { bg: '#eef2f8', surface: '#f9fbfe', accent: '#9c4e29', text: '#16202f' },
       accents: [
         { label: 'Медь', color: '#d07d58' },
@@ -72,7 +72,7 @@
       id: 'les',
       label: 'Лес',
       note: 'мох, хвоя и кора',
-      preview: { bg: '#0d1410', surface: '#141d17', accent: '#6fae5a', text: '#e3ece0' },
+      preview: { bg: '#0C110C', surface: '#131B13', accent: '#6fae5a', text: '#E9EFE2' },
       previewLight: { bg: '#eef2e6', surface: '#f8faf1', accent: '#39742d', text: '#1f2a1a' },
       accents: [
         { label: 'Мох', color: '#6fae5a' },
@@ -89,7 +89,7 @@
       id: 'magiya',
       label: 'Магия',
       note: 'индиго, звёзды и золото',
-      preview: { bg: '#100c18', surface: '#181329', accent: '#9b7ce8', text: '#ece6f8' },
+      preview: { bg: '#0E0D15', surface: '#161425', accent: '#9b7ce8', text: '#EAE7F4' },
       previewLight: { bg: '#f1edfa', surface: '#faf8ff', accent: '#6b46c1', text: '#241a38' },
       accents: [
         { label: 'Аметист', color: '#9b7ce8' },
@@ -106,7 +106,7 @@
       id: 'okean',
       label: 'Океан',
       note: 'глубина, бирюза и пена',
-      preview: { bg: '#0a1418', surface: '#101d22', accent: '#4ea3c4', text: '#e0eef1' },
+      preview: { bg: '#0A1114', surface: '#0F1D22', accent: '#4ea3c4', text: '#E4F0F2' },
       previewLight: { bg: '#e8f3f5', surface: '#f7fcfd', accent: '#1f6f8b', text: '#15313a' },
       accents: [
         { label: 'Лагуна', color: '#4ea3c4' },
@@ -123,7 +123,7 @@
       id: 'traktir',
       label: 'Трактир',
       note: 'дерево, охра и свечи',
-      preview: { bg: '#171009', surface: '#21170e', accent: '#d08a3c', text: '#f3e6cd' },
+      preview: { bg: '#16100A', surface: '#221810', accent: '#d08a3c', text: '#F0E6D8' },
       previewLight: { bg: '#f6ecdc', surface: '#fff8ea', accent: '#945419', text: '#2a1b0e' },
       accents: [
         { label: 'Мёд', color: '#d08a3c' },
@@ -140,7 +140,7 @@
       id: 'par',
       label: 'Стимпанк',
       note: 'латунь, медь и кожа',
-      preview: { bg: '#14100b', surface: '#1c1710', accent: '#c98a3c', text: '#f0e3c8' },
+      preview: { bg: '#10110C', surface: '#191A12', accent: '#c98a3c', text: '#ECE9DC' },
       previewLight: { bg: '#f2ebdf', surface: '#fbf5ea', accent: '#885816', text: '#2a2117' },
       accents: [
         { label: 'Латунь', color: '#c98a3c' },
