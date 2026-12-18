@@ -23,30 +23,30 @@
 
 :root,
 [data-theme='standart'] {
-  /* Сталь и ночь: холодный графит поверхностей, медный акцент мастера и
-     синий игрока. Единственная холодная тема: она задаёт контраст тёплым. */
-  --bg: #0E1116;
-  --bg-deep: #090B0F;
-  --surface: #151A21;
-  --surface-2: #1C232C;
-  --surface-3: #242D38;
-  --border: #2A3440;
-  --border-strong: #3A4756;
-  --text: #E8ECF1;
-  --text-dim: #B9C2CC;
-  --muted: #8D97A3;
-  --accent: #d07d58;
-  --accent-hover: #e0916b;
-  --accent-soft: rgba(208, 125, 88, 0.15);
+  /* Ночной навигатор: глубокий сине-зелёный фон, латунная окантовка и
+     бирюзовый акцент. Единственная холодная тема: она задаёт контраст тёплым. */
+  --bg: #0A1216;
+  --bg-deep: #060B0E;
+  --surface: #0F1C24;
+  --surface-2: #14262E;
+  --surface-3: #1B323C;
+  --border: #23434D;
+  --border-strong: #316069;
+  --text: #E7F1EE;
+  --text-dim: #AFC4C0;
+  --muted: #718987;
+  --accent: #2FD6C3;
+  --accent-hover: #52E4D4;
+  --accent-soft: rgba(47, 214, 195, 0.14);
   --gold: #C89B3C;
-  --danger: #8A2B2B;
-  --ok: #6fae5a;
-  --sheen: rgba(200, 220, 255, 0.06);
-  --hairline: rgba(200, 220, 255, 0.09);
-  --ring: rgba(208, 125, 88, 0.4);
-  --wash: rgba(111, 143, 201, 0.10);
-  /* Холодный синий: роль игрока, связи, тренировочный стол. */
-  --info: #6f8fc9;
+  --danger: #963434;
+  --ok: #5FAE7E;
+  --sheen: rgba(160, 220, 230, 0.06);
+  --hairline: rgba(160, 220, 230, 0.09);
+  --ring: rgba(47, 214, 195, 0.4);
+  --wash: rgba(88, 166, 200, 0.10);
+  /* Морская вода: роль игрока, связи, тренировочный стол. */
+  --info: #58A6C8;
 }
 
 
@@ -397,11 +397,12 @@
 :root,
 [data-theme='standart'] {
   --frame: 1px solid;
-  --frame-inner: 0 0;
-  --corner: 0 0;
-  --glow: rgba(200, 117, 80, 0.35);
+  /* Тонкая латунная внутренняя линия: двойная обводка, как в референсе. */
+  --frame-inner: inset 0 0 0 1px rgba(200, 155, 60, 0.10);
+  --corner: 12px;
+  --glow: rgba(200, 155, 60, 0.45);
   --panel-shadow: 0 10px 30px var(--shadow-press);
-  --radius: 6px;
+  --radius: 8px;
   --radius-sm: 4px;
   --title-glow: none;
   --title-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);

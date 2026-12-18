@@ -23,7 +23,7 @@
   const PERF_KEY = 'dnd-table.perf';
   /** Разрешённые масштабы: ступени выбраны так, чтобы интерфейс не разъезжался. */
   const SCALES = [0.9, 1, 1.15, 1.3];
-  const DEFAULT_THEME = 'parchment';
+  const DEFAULT_THEME = 'standart';
   const DEFAULT_TONE = 'dark';
 
   /**
@@ -54,13 +54,13 @@
     {
       id: 'standart',
       label: 'Стандартная',
-      note: 'сталь, ночь и медь',
-      preview: { bg: '#0E1116', surface: '#151A21', accent: '#d07d58', text: '#E8ECF1' },
+      note: 'ночь, латунь и бирюза',
+      preview: { bg: '#0A1216', surface: '#0F1C24', accent: '#2FD6C3', text: '#E7F1EE' },
       previewLight: { bg: '#eef2f8', surface: '#f9fbfe', accent: '#9c4e29', text: '#16202f' },
       accents: [
-        { label: 'Медь', color: '#d07d58' },
-        { label: 'Бронза', color: '#b08d57' },
-        { label: 'Обожжённая глина', color: '#de7848' }
+        { label: 'Бирюза', color: '#2FD6C3' },
+        { label: 'Латунь', color: '#C89B3C' },
+        { label: 'Морская вода', color: '#58A6C8' }
       ],
       accentsLight: [
         { label: 'Медь', color: '#9c4e29' },
