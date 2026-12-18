@@ -1230,6 +1230,17 @@
   text-align: center;
 }
 
+/* Панель кубиков сжимается вместе с окном (flex: 1, min-height: 0), и флексбокс
+   ужимает кнопки в полоски: текст «Перебросить» обрезается пополам. Содержимое
+   пусть прокручивается внутри панели, а дети не ужимаются. */
+#tab-dice {
+  overflow-y: auto;
+}
+
+#tab-dice > * {
+  flex-shrink: 0;
+}
+
 .dice__last {
   display: flex;
   flex-direction: column;

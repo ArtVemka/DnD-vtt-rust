@@ -386,6 +386,18 @@
       }
     }
 
+    // Вспышка вокруг кости, пока число проступает: результат «зажигается».
+    if (showValue && valueAlpha < 1) {
+      const flash = context.createRadialGradient(
+        size / 2, size / 2, size * 0.08,
+        size / 2, size / 2, size * (0.34 + 0.2 * valueAlpha)
+      );
+      flash.addColorStop(0, `rgba(${skin.light[0]}, ${skin.light[1]}, ${skin.light[2]}, ${0.4 * (1 - valueAlpha)})`);
+      flash.addColorStop(1, `rgba(${skin.light[0]}, ${skin.light[1]}, ${skin.light[2]}, 0)`);
+      context.fillStyle = flash;
+      context.fillRect(0, 0, size, size);
+    }
+
     if (!showValue || !value) return;
     const front = faces.find((face) => face.index === target);
     if (!front || !front.projected) return;
@@ -445,7 +457,7 @@
     // а ось кувырка медленно прецессирует, чтобы кость не крутилась
     // пропеллером вокруг одной оси.
     const GRAVITY = 20;
-    const RESTITUTION = 0.42;
+    const RESTITUTION = 0.46;
     const AIR_DRAG = 0.6;
     const TABLE_DRAG = 6;
     const FRICTION = 3.0;
@@ -454,18 +466,22 @@
       ax: 0,
       ay: 0,
       az: 0,
-      height: mini ? 0.35 : 0.5,
-      velocity: mini ? -1.2 : -1.5,
-      x: side * 0.55,
-      vx: -side * (mini ? 0.9 : 1.2),
-      wx: (Math.random() * 2 - 1) * 20,
-      wy: (Math.random() * 2 - 1) * 22,
-      wz: (Math.random() * 2 - 1) * 12
+      height: mini ? 0.35 : 0.9,
+      velocity: mini ? -1.2 : -2.6,
+      x: side * (mini ? 0.3 : 0.8),
+      vx: -side * (mini ? 0.9 : 1.6),
+      wx: (Math.random() * 2 - 1) * 26,
+      wy: (Math.random() * 2 - 1) * 30,
+      wz: (Math.random() * 2 - 1) * 14
     };
     let last = started;
     let restAt = 0;
     let targetX = 0;
     let frame = 0;
+    // Число может прийти сразу с mount (готовый результат) или позже через
+    // setValue (ответ сервера).
+    let pendingValue = value ? String(value) : null;
+    let attachAt = 0;
 
     // Кратчайший поворот между углами, чтобы доводка не крутила лишний оборот.
     const shortest = (from, to) => {
