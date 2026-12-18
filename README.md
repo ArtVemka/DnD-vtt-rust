@@ -101,7 +101,7 @@
 $env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"
 cargo run -p dnd-desktop                     # окно с рендерером
 npx --yes @tauri-apps/cli@2 build            # MSI и NSIS в target\release\bundle
-powershell -File tools\portable.ps1          # dist\DnD-Table-portable.zip
+python tools\make-portable-zip.py            # dist\DnD-Table-0.2.0-portable.zip (после cargo build --release -p dnd-desktop и синка renderer/)
 ```
 
 ```bash
