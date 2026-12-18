@@ -2079,3 +2079,39 @@
 
 /* Чип таймера: последние десять секунд краснеют, остальное время тихо. */
 #timer-chip.is-urgent { color: var(--danger-text); }
+
+/*
+ * Главный экран берёт ту же открытку, что и стол: лес и пляж узнаваемы
+ * с первого взгляда, поэтому декоративные слои сцен здесь гасятся.
+ */
+[data-theme='les'] .home-scene {
+  background: var(--scene-forest) center / cover no-repeat;
+}
+[data-theme='les'] .home-scene__sky,
+[data-theme='les'] .home-scene__far,
+[data-theme='les'] .home-scene__mid,
+[data-theme='les'] .home-scene__near {
+  background-image: none;
+  animation: none;
+}
+[data-theme='les'] .home-scene__sky::after,
+[data-theme='les'] .home-scene__far::before,
+[data-theme='les'] .home-scene__far::after,
+[data-theme='les'] .home-scene__mid::before {
+  display: none;
+}
+
+[data-theme='okean'] .home-scene {
+  background: var(--scene-beach) center / cover no-repeat;
+}
+[data-theme='okean'] .home-scene__sky,
+[data-theme='okean'] .home-scene__far,
+[data-theme='okean'] .home-scene__mid,
+[data-theme='okean'] .home-scene__near {
+  background-image: none;
+  animation: none;
+}
+/* Пузыри ушли бы под воду; на пляже они читались бы как шум. */
+[data-theme='okean'] .home-scene__particles {
+  display: none;
+}

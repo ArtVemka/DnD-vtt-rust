@@ -87,6 +87,16 @@
   100% { transform: translateY(0) rotateX(0) scale(1); }
 }
 
+/* Открытки тем: рисуются один раз и ложатся и под весь стол (body::before),
+ * и на главный экран (home-scene в 09-theme-studio.css). */
+[data-theme='les'] {
+  --scene-forest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='a' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%230e3320'/%3E%3Cstop offset='0.6' stop-color='%2316482b'/%3E%3Cstop offset='1' stop-color='%230c2c19'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%23cfe6a0' stop-opacity='0.28'/%3E%3Cstop offset='1' stop-color='%23cfe6a0' stop-opacity='0'/%3E%3C/linearGradient%3E%3CradialGradient id='c' cx='0.5' cy='1' r='1'%3E%3Cstop offset='0' stop-color='%239fd48a' stop-opacity='0.18'/%3E%3Cstop offset='1' stop-color='%239fd48a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1600' height='900' fill='url(%23a)'/%3E%3Cellipse cx='300' cy='40' rx='420' ry='180' fill='%231d6a3a'/%3E%3Cellipse cx='900' cy='0' rx='520' ry='200' fill='%231a5c33'/%3E%3Cellipse cx='1450' cy='60' rx='380' ry='190' fill='%23175029'/%3E%3Cellipse cx='600' cy='120' rx='300' ry='150' fill='%23207a44' opacity='0.8'/%3E%3Cellipse cx='1200' cy='140' rx='260' ry='140' fill='%231e6a3a' opacity='0.7'/%3E%3Cpolygon points='240,0 340,0 520,900 380,900' fill='url(%23b)'/%3E%3Cpolygon points='760,0 830,0 900,900 800,900' fill='url(%23b)' opacity='0.8'/%3E%3Cpolygon points='1180,0 1260,0 1360,900 1240,900' fill='url(%23b)' opacity='0.6'/%3E%3Cg fill='%230d2415'%3E%3Crect x='150' width='34' height='900'/%3E%3Crect x='520' width='26' height='900'/%3E%3Crect x='880' width='30' height='900'/%3E%3Crect x='1240' width='24' height='900'/%3E%3C/g%3E%3Cg fill='%23091b0e'%3E%3Crect x='60' width='58' height='900'/%3E%3Crect x='690' width='46' height='900'/%3E%3Crect x='1050' width='52' height='900'/%3E%3Crect x='1480' width='60' height='900'/%3E%3C/g%3E%3Crect width='1600' height='900' fill='url(%23c)'/%3E%3C/svg%3E");
+}
+
+[data-theme='okean'] {
+  --scene-beach: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%2310394a'/%3E%3Cstop offset='0.55' stop-color='%23175a66'/%3E%3Cstop offset='0.8' stop-color='%232f7d7c'/%3E%3Cstop offset='1' stop-color='%23124a52'/%3E%3C/linearGradient%3E%3ClinearGradient id='w' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%2317606b'/%3E%3Cstop offset='1' stop-color='%230f4550'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='0' x2='0' y1='0' y2='1'%3E%3Cstop offset='0' stop-color='%239a7a4e'/%3E%3Cstop offset='1' stop-color='%236a5236'/%3E%3C/linearGradient%3E%3CradialGradient id='g' cx='0.5' cy='0.5' r='0.5'%3E%3Cstop offset='0' stop-color='%23f2c078' stop-opacity='0.6'/%3E%3Cstop offset='1' stop-color='%23f2c078' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='1600' height='560' fill='url(%23s)'/%3E%3Ccircle cx='1180' cy='520' r='150' fill='url(%23g)'/%3E%3Ccircle cx='1180' cy='520' r='54' fill='%23f4c983' opacity='0.85'/%3E%3Crect y='560' width='1600' height='180' fill='url(%23w)'/%3E%3Crect x='1140' y='560' width='80' height='180' fill='%23f2c078' opacity='0.14'/%3E%3Cg stroke='%23bfe8ea' stroke-opacity='0.16' stroke-width='3' fill='none'%3E%3Cpath d='M0 600 q60 8 120 0 t120 0 t120 0 t120 0'/%3E%3Cpath d='M900 640 q60 8 120 0 t120 0 t120 0 t120 0'/%3E%3Cpath d='M200 690 q60 8 120 0 t120 0 t120 0'/%3E%3C/g%3E%3Crect y='740' width='1600' height='160' fill='url(%23d)'/%3E%3Cpath d='M0 740 q40 14 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0' fill='none' stroke='%23e8f4f2' stroke-opacity='0.35' stroke-width='5'/%3E%3C/svg%3E");
+}
+
 /* Подложка-атмосфера. Стоит под всем содержимым и ничего не перехватывает. */
 body::before {
   content: '';
@@ -127,13 +137,11 @@ body > * {
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 
-/* Лес: тёплые пятна солнца сквозь кроны. */
+/* Лес: густая хвоя, стволы в перспективе и световые столбы сквозь кроны.
+   Сцена статичная: дрейф заставлял бы лес «дышать» и мешал читать интерфейс. */
 [data-theme='les'] body::before {
   opacity: 1;
-  background:
-    radial-gradient(28% 24% at 22% 18%, var(--ok-soft), transparent 70%),
-    radial-gradient(24% 22% at 78% 68%, rgba(143, 199, 118, 0.12), transparent 72%);
-  animation: theme-drift 34s ease-in-out infinite;
+  background: var(--scene-forest) center / cover no-repeat;
 }
 [data-theme='les'] .panel__title,
 [data-theme='les'] .home__title {
@@ -165,13 +173,10 @@ body > * {
   box-shadow: 0 0 10px var(--glow);
 }
 
-/* Океан: ровная волна, проходящая по экрану. */
+/* Океан: вечерний пляж - небо, солнце над горизонтом, вода и полоса песка. */
 [data-theme='okean'] body::before {
   opacity: 1;
-  background:
-    linear-gradient(180deg, transparent 42%, rgba(78, 163, 196, 0.1) 50%, transparent 58%),
-    radial-gradient(40% 30% at 30% 20%, rgba(78, 163, 196, 0.1), transparent 70%);
-  animation: theme-drift 26s ease-in-out infinite;
+  background: var(--scene-beach) center / cover no-repeat;
 }
 
 [data-theme='okean'] .panel__title,
