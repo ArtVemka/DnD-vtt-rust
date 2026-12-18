@@ -2014,6 +2014,7 @@ let chosenSheetId = null;
         onSetGrid: (grid) => emit('setGrid', grid),
         // Режим боя: ход по клеткам. Включает мастер, сервер проверяет.
         onSetCombatMode: (enabled) => emit('setCombatMode', { enabled }),
+        onSelectionChange: (ids) => { app.selectedTokenIds = ids; renderTokenProps(ids); },
         onRenameToken: renameToken,
         onAssignToken: (tokenId, playerId) => emit('assignTokenToPlayer', { tokenId, playerId }),
         onSetTokenSide: (tokenId, side) => emit('setTokenSide', { tokenId, side }),
@@ -2225,6 +2226,7 @@ let chosenSheetId = null;
         // здесь, а не только на карте: правый клик по строке списка ведёт себя
         // так же, как правый клик по фишке. Без этих трёх обработчиков кнопки
         // в списке молча ничего не делали — меню на карте их закрывало.
+        onSelectionChange: (ids) => { app.selectedTokenIds = ids; renderTokenProps(ids); },
         onRenameToken: renameToken,
         onAssignToken: (tokenId, playerId) => emit('assignTokenToPlayer', { tokenId, playerId }),
         onSpawnFromSheet: spawnTokenFromSheet,
@@ -2631,7 +2633,7 @@ let chosenSheetId = null;
    * @param {{force?: boolean}} [options]
    */
   function renderAdventurePanel(options) {
-    const button = document.querySelector('.tabs__btn[data-tab="adventure"]');
+    const button = $('#codex-tab-adventure');
     const panel = $('#tab-adventure');
     if (!button || !panel) return;
 
@@ -2643,7 +2645,8 @@ let chosenSheetId = null;
     // вручную, без импорта чужого приключения.
     button.hidden = app.role !== 'dm';
     if (!button.hidden) {
-      button.querySelector('.tabs__label').textContent = total ? `Приключение · ${total}` : 'Приключение';
+      const label = button.querySelector('.tabs__label');
+      if (label) label.textContent = total ? `Приключение · ${total}` : 'Приключение';
     }
     if (!adventure) {
       panel.innerHTML = '';
@@ -5094,7 +5097,9 @@ let chosenSheetId = null;
   function renderGameTime() {
     const node = $('#game-time');
     if (node) node.textContent = gameTimeLabel(gameTime());
-    const rest = $('#btn-game-rest');
+    const chipLabel = $('#time-chip-label');
+    if (chipLabel) chipLabel.textContent = node ? node.textContent : chipLabel.textContent;
+    const rest = $('#tp-rest');
     if (rest) rest.hidden = app.role !== 'dm';
     renderTimerChip();
   }
@@ -6296,7 +6301,7 @@ let chosenSheetId = null;
               title: name,
               note: section.label,
               open: () => {
-                activateTab('adventure');
+                openCodex('adventure');
                 // Сужаем список до найденного и подсвечиваем саму карточку:
                 // отфильтрованный раздел ещё надо найти глазами.
                 const input = $('#tab-adventure .adv-search');
@@ -6497,6 +6502,7 @@ let chosenSheetId = null;
    * iroh, поэтому здесь и только он.
    */
   function renderAddresses() {
+    maybeAutoCollapseAddresses();
     const root = $('#addresses-root');
     if (!root) return;
     root.innerHTML = '';
@@ -7942,6 +7948,60 @@ const gridRow = el('div', 'settings__row');
     }
   }
 
+  let addressesAutoCollapsed = false;
+
+  // Пока в партии нет ни одного игрока, приглашение развёрнуто; после первого
+  // подключившегося билет уже не нужен, и колонка схлопывается сама.
+  function maybeAutoCollapseAddresses() {
+    const seated = ((app.room && app.room.players) || []).filter((p) => p.role === 'player').length;
+    if (seated > 0 && !addressesAutoCollapsed) {
+      addressesAutoCollapsed = true;
+      localStorage.setItem(ADDRESSES_COLLAPSED_KEY, '1');
+    } else if (seated === 0 && addressesAutoCollapsed) {
+      addressesAutoCollapsed = false;
+      localStorage.setItem(ADDRESSES_COLLAPSED_KEY, '0');
+    }
+    applyAddressesCollapsed();
+  }
+
+  // Панель свойств выбранной фишки: только ДМ и только когда выбрана одна фишка.
+  function renderTokenProps(ids) {
+    const panel = $('#token-props-panel');
+    if (!panel) return;
+    const token = ids && ids.length === 1
+      ? (app.room.tokens || []).find((t) => t.id === ids[0])
+      : null;
+    if (!token || app.role !== 'dm') {
+      panel.hidden = true;
+      return;
+    }
+    $('#token-props-name').textContent = token.name || '—';
+    $('#tp-name').value = token.name || '';
+    $('#tp-ac').value = token.armorClass == null ? '' : String(token.armorClass);
+    $('#tp-side').value = token.side === 'enemy' ? 'enemy' : 'ally';
+    $('#tp-size').value = String(Math.min(4, Math.max(1, Number(token.size) || 1)));
+    $('#tp-hide-name').checked = Boolean(token.hideName);
+    panel.hidden = false;
+  }
+
+  function applyTokenProps() {
+    const ids = app.selectedTokenIds || [];
+    const token = ids.length === 1 ? (app.room.tokens || []).find((t) => t.id === ids[0]) : null;
+    if (!token) return;
+    const name = $('#tp-name').value.trim();
+    if (name && name !== token.name) emit('renameToken', { tokenId: token.id, name });
+    const acRaw = $('#tp-ac').value.trim();
+    const ac = acRaw === '' ? null : Math.min(60, Number(acRaw));
+    const acNow = token.armorClass == null ? null : Number(token.armorClass);
+    if (ac !== acNow) emit('setTokenArmorClass', { tokenId: token.id, armorClass: ac });
+    const side = $('#tp-side').value;
+    if (side !== token.side) emit('setTokenSide', { tokenId: token.id, side });
+    const size = Number($('#tp-size').value);
+    if (size !== Number(token.size)) emit('setTokenSize', { tokenId: token.id, size });
+    const hidden = $('#tp-hide-name').checked;
+    if (hidden !== Boolean(token.hideName)) emit('setTokenNameHidden', { tokenId: token.id, hidden });
+  }
+
   function applyAddressesCollapsed() {
     const panel = $('#addresses-panel');
     if (!panel) return;
@@ -8064,9 +8124,34 @@ const gridRow = el('div', 'settings__row');
    * а выбор переживает перезапуск: мастер один раз убирает то, чем в этой игре
    * не пользуется, и колонка остаётся короткой.
    */
+  const SIDE_GROUPS_KEY = 'dnd-table.sideGroups';
+
+  // Сворачиваемые секции левой колонки («Стол», «Документы»); состояние в localStorage.
+  function setupSideGroups() {
+    let state = {};
+    try { state = JSON.parse(localStorage.getItem(SIDE_GROUPS_KEY) || '{}') || {}; } catch (err) { state = {}; }
+    const save = () => localStorage.setItem(SIDE_GROUPS_KEY, JSON.stringify(state));
+    for (const group of document.querySelectorAll('.side-group')) {
+      const head = group.querySelector('.side-group__head');
+      if (!head) continue;
+      const key = group.id;
+      const apply = () => {
+        const collapsed = state[key] === true;
+        group.classList.toggle('is-collapsed', collapsed);
+        head.setAttribute('aria-expanded', String(!collapsed));
+      };
+      head.addEventListener('click', () => {
+        state[key] = !group.classList.contains('is-collapsed');
+        save();
+        apply();
+      });
+      apply();
+    }
+  }
+
   function setupLeftPanels() {
     const collapsed = readCollapsedPanels();
-    for (const panel of document.querySelectorAll('.col--left > .panel[data-panel]')) {
+    for (const panel of document.querySelectorAll('.col--left .panel[data-panel]')) {
       const title = panel.querySelector('.panel__title');
       if (!title) continue;
       const key = panel.dataset.panel;
@@ -8506,6 +8591,29 @@ const gridRow = el('div', 'settings__row');
   }
 
   /** Возвращает ту вкладку, которая была открыта в прошлый раз. */
+  function syncCodexTabs(active) {
+    const adv = $('#codex-tab-adventure');
+    const book = $('#codex-tab-dndsu');
+    if (adv) adv.classList.toggle('is-active', active === 'adventure');
+    if (book) book.classList.toggle('is-active', active === 'dndsu');
+  }
+
+  function closeCodex() {
+    const modal = $('#codex-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  // «Кодекс»: модалка с приключением и справочником dnd.su; панели вкладок переиспользуются как есть.
+  function openCodex(name) {
+    const modal = $('#codex-modal');
+    if (!modal) return;
+    modal.hidden = false;
+    let tab = name || (app.role === 'dm' ? 'adventure' : 'dndsu');
+    if (tab === 'adventure' && app.role !== 'dm') tab = 'dndsu';
+    activateTab(tab);
+    syncCodexTabs(tab);
+  }
+
   function restoreActiveTab() {
     const saved = localStorage.getItem(ACTIVE_TAB_KEY);
     const button = saved && document.querySelector(`.tabs__btn[data-tab="${saved}"]:not([hidden])`);
@@ -8752,6 +8860,37 @@ const gridRow = el('div', 'settings__row');
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !campaignMenu.hidden) closeCampaignMenu();
     });
+    const codexModal = $('#codex-modal');
+    if (codexModal) {
+      $('#btn-codex').addEventListener('click', () => openCodex());
+      $('#codex-tab-adventure').addEventListener('click', () => openCodex('adventure'));
+      $('#codex-tab-dndsu').addEventListener('click', () => openCodex('dndsu'));
+      $('#codex-close').addEventListener('click', closeCodex);
+      $('#codex-backdrop').addEventListener('click', closeCodex);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !codexModal.hidden) closeCodex();
+      });
+    }
+    const timeChipBtn = $('#time-chip');
+    const timePop = $('#time-pop');
+    if (timeChipBtn && timePop) {
+      timeChipBtn.addEventListener('click', () => {
+        const open = timePop.hidden;
+        timePop.hidden = !open;
+        timeChipBtn.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (event) => {
+        if (timePop.hidden) return;
+        if (timePop.contains(event.target) || timeChipBtn.contains(event.target)) return;
+        timePop.hidden = true;
+        timeChipBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+    $('#tp-apply').addEventListener('click', applyTokenProps);
+    $('#tp-reset').addEventListener('click', () => {
+      const ids = app.selectedTokenIds || [];
+      if (ids.length === 1) renderTokenProps(ids);
+    });
     $('#btn-leave').addEventListener('click', leaveTable);
     $('#btn-search').addEventListener('click', openSearch);
     $('#btn-undo').addEventListener('click', undoDmAction);
@@ -8778,7 +8917,7 @@ const gridRow = el('div', 'settings__row');
       emit('timerStart', { seconds });
     });
 
-    $('#btn-game-rest').addEventListener('click', () => {
+    $('#tp-rest').addEventListener('click', () => {
       partyLongRest();
     });
     $('#btn-calendar-add').addEventListener('click', addCalendarEvent);
@@ -8829,6 +8968,7 @@ const gridRow = el('div', 'settings__row');
     }
     applyPanels();
     setupLeftPanels();
+    setupSideGroups();
     setupRightResizer();
     setupTabHotkeys();
     restoreActiveTab();

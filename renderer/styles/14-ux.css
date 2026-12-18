@@ -1,0 +1,184 @@
+/* ==================================================================
+ * UX-слой: секции левой колонки, тайм-чип, панель свойств фишки
+ * и модалка «Кодекс». Подключается последним: правила только уточняют
+ * базовые и ничего не перекрашивают.
+ * ================================================================== */
+
+/* --- Сворачиваемые секции левой колонки («Стол», «Документы») --- */
+
+.side-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.side-group__head {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  text-align: left;
+  font-family: var(--font-title);
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--gold) 60%, var(--text-dim));
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.side-group__caret {
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+
+.side-group.is-collapsed .side-group__caret {
+  transform: rotate(-90deg);
+}
+
+.side-group__head:hover {
+  color: var(--text);
+}
+
+.side-group__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.side-group.is-collapsed .side-group__body {
+  display: none;
+}
+
+/* --- Плавающий тулбар карты: инструменты поверх канваса, как в референсе --- */
+
+.mapview .map-controls {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 30;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(4px);
+  box-shadow: var(--panel-shadow);
+}
+
+/* --- Тайм-чип в топбаре --- */
+
+.time-pop {
+  min-width: 150px;
+}
+
+.menu-pop__item.time-pop__time {
+  cursor: default;
+  color: var(--text);
+}
+
+.menu-pop__item.time-pop__time:hover {
+  background: var(--accent-soft);
+}
+
+/* --- Панель свойств выбранной фишки --- */
+
+.token-props__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.token-props__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-dim);
+  min-width: 0;
+}
+
+.token-props__field input,
+.token-props__field select {
+  width: 100%;
+  min-width: 0;
+}
+
+.token-props__token {
+  margin-left: auto;
+}
+
+.token-props__foot {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.token-props__check {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.token-props__actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* --- Модалка «Кодекс» --- */
+
+.codex-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.codex-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 8, 10, 0.72);
+  backdrop-filter: blur(2px);
+}
+
+.codex-modal__body {
+  position: relative;
+  width: min(980px, 94vw);
+  height: min(760px, 88vh);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.codex-modal__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.codex-modal__head .btn.is-active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.codex-modal__close {
+  margin-left: auto;
+}
+
+.codex-modal__panels {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.codex-modal__panels .panel--tab {
+  flex: 1;
+}

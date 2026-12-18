@@ -29,6 +29,8 @@
     <link rel="stylesheet" href="styles/11-authentic.css" />
     <link rel="stylesheet" href="styles/12-reference.css" />
     <link rel="stylesheet" href="styles/13-dndsu.css" />
+    <link rel="stylesheet" href="styles/14-ux.css" />
+    <link rel="stylesheet" href="styles/14-ux.css" />
   </head>
   <body>
     <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
@@ -231,23 +233,34 @@
           </div>
         </div>
         <div class="topbar__right">
-          <span id="game-time" class="badge badge--muted" title="Время в игре">1 января 1 г., 08:00</span>
-          <button id="btn-game-rest" class="btn btn--ghost btn--tiny" type="button"
-                  title="Долгий отдых всей партии: лечение и +8 часов" hidden>Отдых</button>
-          <button id="timer-chip" class="btn btn--ghost btn--tiny" type="button"
-                  title="Обратный отсчёт: запустить таймер" hidden>⏱</button>
+          <div class="menu-wrap" id="time-wrap">
+            <button id="time-chip" class="btn btn--ghost btn--tiny time-chip" type="button"
+                    aria-haspopup="menu" aria-expanded="false" title="Игровое время">
+              <span id="time-chip-label">1 января 1 г., 08:00</span><span aria-hidden="true">▾</span>
+            </button>
+            <div id="time-pop" class="menu-pop" hidden role="menu">
+              <div id="game-time" class="menu-pop__item time-pop__time" title="Время в игре">1 января 1 г., 08:00</div>
+              <button id="btn-game-rest" class="menu-pop__item" type="button" role="menuitem"
+                      title="Долгий отдых всей партии: лечение и +8 часов" hidden>Отдых</button>
+              <button id="timer-chip" class="menu-pop__item" type="button" role="menuitem"
+                      title="Обратный отсчёт: запустить таймер" hidden>⏱ Таймер</button>
+            </div>
+          </div>
           <span id="conn-badge" class="badge badge--net" title="Связь со столом"></span>
           <span id="role-badge" class="badge">—</span>
           <div class="topbar__tools" role="group" aria-label="Инструменты стола">
             <button id="btn-search" class="btn btn--ghost btn--tiny btn--icon" type="button"
                     title="Поиск по кампании (Ctrl+K)" aria-label="Поиск"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-magnifier"/></svg><span class="btn__label">Поиск</span></button>
+            <button id="btn-codex" class="btn btn--ghost btn--tiny btn--icon" type="button"
+                    title="Приключение и справочник dnd.su" aria-label="Приключение и справочник"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-tome"/></svg><span class="btn__label">Справочник</span></button>
             <button id="btn-undo" class="btn btn--ghost btn--tiny btn--icon" type="button"
                     title="Отменить последнее действие мастера" aria-label="Отменить" hidden><span class="btn__label">Отменить</span></button>
             <button id="btn-settings-table" class="btn btn--ghost btn--tiny btn--icon" type="button"
                     title="Настройки" aria-label="Настройки"><span class="btn__label">Настройки</span></button>
           </div>
           <div class="topbar__tools topbar__tools--actions" role="group" aria-label="Кампания">
-            <button id="btn-save-campaign" class="btn btn--ghost" type="button">Сохранить кампанию</button>
+            <button id="btn-save-campaign" class="btn btn--ghost btn--tiny btn--icon" type="button"
+                    title="Сохранить кампанию" aria-label="Сохранить кампанию"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-save"/></svg><span class="btn__label">Сохранить</span></button>
             <div class="menu-wrap">
               <button id="btn-campaign-menu" class="btn btn--ghost btn--tiny btn--icon" type="button"
                       aria-haspopup="menu" aria-expanded="false" title="Прочие действия"
@@ -270,6 +283,11 @@
         <button id="btn-panel-right" class="panel-handle panel-handle--right" type="button"
                 aria-label="Панель стола: чат, кубики, лист и фишки">▸</button>
         <aside class="col col--left">
+          <section class="side-group" id="side-group-table">
+            <button class="side-group__head btn btn--ghost btn--tiny" type="button" aria-expanded="true">
+              <span class="side-group__caret" aria-hidden="true">▾</span>Стол
+            </button>
+            <div class="side-group__body">
           <div class="panel" data-panel="participants">
             <div class="panel__title">
               <span class="panel__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-helm"/></svg></span>
@@ -278,6 +296,26 @@
             <div id="players-root"></div>
           </div>
 
+          <div class="panel" id="addresses-panel">
+            <div class="panel__title panel__title--row">
+              <span class="panel__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-key"/></svg></span>
+              <span class="panel__title-text">Приглашение</span>
+              <button id="addresses-toggle" class="btn btn--ghost btn--tiny" type="button" aria-expanded="true">Скрыть ▾</button>
+            </div>
+            <div id="addresses-summary" class="addr-summary muted" hidden></div>
+            <div id="addresses-root"></div>
+            <p class="hint">
+              Отправьте игрокам P2P-билет: они вставят его в приложении и
+              подключатся напрямую, без общей сети и VPN.
+            </p>
+          </div>
+            </div>
+          </section>
+          <section class="side-group" id="side-group-docs">
+            <button class="side-group__head btn btn--ghost btn--tiny" type="button" aria-expanded="true">
+              <span class="side-group__caret" aria-hidden="true">▾</span>Документы
+            </button>
+            <div class="side-group__body">
           <div class="panel" id="calendar-panel" data-panel="calendar">
             <div class="panel__title panel__title--row">
               <span class="panel__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-candle"/></svg></span>
@@ -338,20 +376,8 @@
             </form>
             <div id="roll-requests-list" class="roll-request-list"></div>
           </div>
-
-          <div class="panel" id="addresses-panel">
-            <div class="panel__title panel__title--row">
-              <span class="panel__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-key"/></svg></span>
-              <span class="panel__title-text">Приглашение</span>
-              <button id="addresses-toggle" class="btn btn--ghost btn--tiny" type="button" aria-expanded="true">Скрыть ▾</button>
             </div>
-            <div id="addresses-summary" class="addr-summary muted" hidden></div>
-            <div id="addresses-root"></div>
-            <p class="hint">
-              Отправьте игрокам P2P-билет: они вставят его в приложении и
-              подключатся напрямую, без общей сети и VPN.
-            </p>
-          </div>
+          </section>
         </aside>
 
         <main class="col col--center">
@@ -365,6 +391,30 @@
              aria-orientation="vertical" aria-label="Ширина правой панели" tabindex="0"></div>
 
         <aside class="col col--right">
+          <div id="token-props-panel" class="panel token-props" hidden>
+            <div class="panel__title">
+              <span class="panel__title-text">Свойства</span>
+              <span id="token-props-name" class="token-props__token muted"></span>
+            </div>
+            <div class="token-props__grid">
+              <label class="token-props__field">Имя<input id="tp-name" class="input" type="text" maxlength="80"></label>
+              <label class="token-props__field">КД<input id="tp-ac" class="input" type="number" min="0" max="60"></label>
+              <label class="token-props__field">Сторона
+                <select id="tp-side" class="select"><option value="ally">Союзник</option><option value="enemy">Враг</option></select>
+              </label>
+              <label class="token-props__field">Размер
+                <select id="tp-size" class="select">
+                  <option value="1">1×1</option><option value="2">2×2</option>
+                  <option value="3">3×3</option><option value="4">4×4</option>
+                </select>
+              </label>
+              <label class="token-props__check"><input id="tp-hide-name" type="checkbox">Скрыть имя от игроков</label>
+            </div>
+            <div class="token-props__foot">
+              <button id="tp-reset" class="btn btn--ghost btn--tiny" type="button">Сброс</button>
+              <button id="tp-apply" class="btn btn--tiny" type="button">Применить</button>
+            </div>
+          </div>
           <div id="roll-request-banner" class="roll-request-banner" role="status" aria-live="polite" hidden></div>
           <div id="reaction-banner" class="reaction-banner" role="status" aria-live="polite" hidden></div>
           <div class="tabs" role="tablist" aria-label="Вкладки стола">
@@ -398,17 +448,6 @@
                     hidden aria-label="Поверхность карты" title="Поверхность карты (только ДМ)">
               <span class="tabs__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-flame"/></svg></span><span class="tabs__label">Поверхность</span>
             </button>
-            <button class="tabs__btn tabs__btn--compact tabs__btn--dm tabs__btn--gap" data-tab="adventure"
-                    type="button" role="tab" id="tabbtn-adventure" aria-controls="tab-adventure"
-                    aria-selected="false" tabindex="-1" hidden
-                    aria-label="Приключение" title="Приключение (только ДМ)">
-              <span class="tabs__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-map"/></svg></span><span class="tabs__label">Приключение</span>
-            </button>
-            <button class="tabs__btn tabs__btn--gap" data-tab="dndsu" type="button" role="tab"
-                    id="tabbtn-dndsu" aria-controls="tab-dndsu"
-                    aria-selected="false" tabindex="-1" title="Справочник dnd.su">
-              <span class="tabs__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-tome"/></svg></span><span class="tabs__label">Справочник</span>
-            </button>
           </div>
           <div class="panel panel--tab is-active" id="tab-chat" role="tabpanel"
                aria-labelledby="tabbtn-chat" tabindex="0"></div>
@@ -422,11 +461,23 @@
                aria-labelledby="tabbtn-initiative" tabindex="0"></div>
           <div class="panel panel--tab" id="tab-surface" role="tabpanel"
                aria-labelledby="tabbtn-surface" tabindex="0"></div>
-          <div class="panel panel--tab" id="tab-adventure" role="tabpanel"
-               aria-labelledby="tabbtn-adventure" tabindex="0"></div>
-          <div class="panel panel--tab" id="tab-dndsu" role="tabpanel"
-               aria-labelledby="tabbtn-dndsu" tabindex="0"></div>
         </aside>
+      </div>
+      <div id="codex-modal" class="codex-modal" hidden>
+        <div class="codex-modal__backdrop" id="codex-backdrop"></div>
+        <div class="codex-modal__body" role="dialog" aria-modal="true" aria-label="Приключение и справочник">
+          <div class="codex-modal__head">
+            <button id="codex-tab-adventure" class="btn btn--ghost btn--tiny" type="button">Приключение</button>
+            <button id="codex-tab-dndsu" class="btn btn--ghost btn--tiny" type="button">Справочник dnd.su</button>
+            <span class="codex-modal__spacer"></span>
+            <button id="codex-close" class="btn btn--ghost btn--tiny btn--icon" type="button"
+                    aria-label="Закрыть">✕</button>
+          </div>
+          <div class="codex-modal__panels">
+            <div class="panel panel--tab" id="tab-adventure" role="tabpanel" tabindex="0"></div>
+            <div class="panel panel--tab" id="tab-dndsu" role="tabpanel" tabindex="0"></div>
+          </div>
+        </div>
       </div>
     </section>
 

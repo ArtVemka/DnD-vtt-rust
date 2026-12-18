@@ -42,6 +42,7 @@
     upload: '<path d="M8 11V3M5 6l3-3 3 3"/><path d="M3 12v1.5h10V12"/>',
     magnifier: '<circle cx="7" cy="7" r="4.2"/><path d="m10.4 10.4 3 3"/><path d="M5.2 7h3.6M7 5.2v3.6"/>',
     undo: '<path d="M5 4H2v3"/><path d="M2 7a6 6 0 1 1 2 4"/>',
+    save: '<path d="M3 3h8l2 2v8H3z"/><path d="M5.5 3v3.5h5V3"/><path d="M5.5 13V9h5v4"/>',
     trash: '<path d="M4 5h8M6.5 5V3h3v2M5.5 5l.7 8h3.6l.7-8"/>'
   };
 

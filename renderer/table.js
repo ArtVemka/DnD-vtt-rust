@@ -5954,6 +5954,7 @@
       if (this.selectedTokens.has(token.id)) this.selectedTokens.delete(token.id);
       else this.selectedTokens.add(token.id);
       this.renderTokens();
+      if (this.handlers.onSelectionChange) this.handlers.onSelectionChange([...this.selectedTokens]);
     }
 
     showTokenMenu(token, clientX, clientY) {
@@ -5966,6 +5967,7 @@
           clearSelection: () => {
             this.selectedTokens.clear();
             this.renderTokens();
+            if (this.handlers.onSelectionChange) this.handlers.onSelectionChange([]);
           }
         }),
         clientX,

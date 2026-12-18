@@ -252,7 +252,7 @@ body.is-resizing .layout {
 /* Панели левой колонки не сжимаются. Иначе флексбокс ужимает их до размера
    колонки, содержимое вылезает за границы панели и наезжает на соседнюю:
    участники поверх адресов. Колонка и так прокручивается (overflow: auto). */
-.col--left > .panel {
+.col--left .panel {
   flex-shrink: 0;
 }
 
@@ -320,20 +320,20 @@ body.is-resizing .layout {
 
 /* Заголовок раздела в левой колонке светлее и отзывается на наведение:
  * это ещё и кнопка сворачивания, поэтому он должен выглядеть живым. */
-.col--left > .panel > .panel__title:hover {
+.col--left .panel > .panel__title:hover {
   color: var(--text);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 /* Разделы левой колонки сворачиваются: участники, журнал, склад, проверки и
    приглашение подряд занимают больше экрана, чем карта. */
-.col--left > .panel > .panel__title {
+.col--left .panel > .panel__title {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.col--left > .panel > .panel__title > span {
+.col--left .panel > .panel__title > span {
   flex: 1 1 auto;
   min-width: 0;
 }
