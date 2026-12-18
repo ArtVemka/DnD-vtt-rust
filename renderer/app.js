@@ -8917,9 +8917,6 @@ const gridRow = el('div', 'settings__row');
       emit('timerStart', { seconds });
     });
 
-    $('#tp-rest').addEventListener('click', () => {
-      partyLongRest();
-    });
     $('#btn-calendar-add').addEventListener('click', addCalendarEvent);
     $('#btn-party-notes-save').addEventListener('click', savePartyNotes);
     $('#party-notes').addEventListener('input', schedulePartyNotesSave);
