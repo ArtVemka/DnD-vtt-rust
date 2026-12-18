@@ -232,6 +232,21 @@ body > * {
   text-shadow: var(--title-shadow), var(--title-glow);
 }
 
+/* Пергамент: тёплый свет свечей над разворотом книги: два мягких гало и
+   медленный дрейф, без искр: лист не должен плыть. */
+[data-theme='parchment'] body::before {
+  opacity: 1;
+  background:
+    radial-gradient(42% 30% at 50% -8%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    radial-gradient(30% 24% at 10% 104%, rgba(140, 96, 44, 0.08), transparent 72%);
+  animation: theme-drift 46s ease-in-out infinite;
+}
+
+[data-theme='parchment'] .panel__title,
+[data-theme='parchment'] .home__title {
+  text-shadow: var(--title-shadow);
+}
+
 /* Заголовки панелей держат постоянную непрозрачность: мерцание, «пульс» и
    шиммер тем оставляли текст бледным на светлом пергаменте. Большие
    заголовки главного экрана при этом могут продолжать играть светом. */
@@ -645,20 +660,19 @@ body > * {
   border-color: var(--danger);
 }
 
-/* Акцентная кнопка: золото горит, а не просто заливает фон. */
+/* Акцентная кнопка: объём и блик, но без ореола: свечение вокруг кнопки
+   это шум, а не иерархия. */
 .btn--accent {
   background: linear-gradient(180deg, var(--accent-hover), var(--accent));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 2px 8px var(--shadow-press),
-    0 0 18px var(--accent-soft);
+    0 2px 8px var(--shadow-press);
 }
 
 .btn--accent:hover:not(:disabled) {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 4px 14px var(--shadow-press),
-    0 0 26px var(--accent-soft);
+    0 4px 14px var(--shadow-press);
 }
 
 .btn--accent:active:not(:disabled) {
@@ -3805,4 +3819,18 @@ body::after {
     radial-gradient(circle at calc(100% - 8px) 8px, var(--mat-stud) 0 1.5px, transparent 2px),
     linear-gradient(180deg, rgba(201, 138, 60, 0.12), transparent 34%, rgba(0, 0, 0, 0.14));
   --mat-texture-size: auto;
+}
+
+/* Пергамент: кожа стола с зерном и выдержанная бумага. На панелях -
+   горизонтальные линейки волокна и приглушённые пятна возраста; проценты
+   маленькие, поверхность остаётся подложкой под числа. */
+[data-theme='parchment'] {
+  --mat-texture-desk:
+    radial-gradient(72% 54% at 50% -12%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 64%),
+    repeating-linear-gradient(116deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(24deg, rgba(255, 226, 190, 0.012) 0 2px, transparent 2px 9px);
+  --mat-texture-surface:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--text) 3%, transparent) 0 1px, transparent 1px 5px),
+    radial-gradient(60% 40% at 18% 12%, color-mix(in srgb, var(--bg-deep) 26%, transparent), transparent 70%),
+    radial-gradient(50% 36% at 84% 78%, color-mix(in srgb, var(--bg-deep) 22%, transparent), transparent 70%);
 }

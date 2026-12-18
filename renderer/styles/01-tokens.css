@@ -297,6 +297,33 @@
   --info: #64a6a0;
 }
 
+/* Пергамент: ночная книга правил. Тёмная кожа стола, выдержанная бумага
+   панелей, позолоченный акцент. Опасный красный остаётся общим: сургуч и
+   позолота не должны спорить с полоской прочности. */
+[data-theme='parchment'] {
+  --bg: #151009;
+  --bg-deep: #0d0a05;
+  --surface: #221b11;
+  --surface-2: #2b2317;
+  --surface-3: #362c1d;
+  --border: #3d3322;
+  --border-strong: #55472e;
+  --text: #ede3cb;
+  --text-dim: #d0c3a5;
+  --muted: #a4977a;
+  --accent: #c9a145;
+  --accent-hover: #dcb558;
+  --accent-soft: rgba(201, 161, 69, 0.16);
+  --gold: #b98a2e;
+  --danger: #8a2b2b;
+  --ok: #7d8f3f;
+  --sheen: rgba(255, 236, 190, 0.07);
+  --hairline: rgba(255, 236, 190, 0.1);
+  --ring: rgba(201, 161, 69, 0.45);
+  --wash: rgba(201, 161, 69, 0.07);
+  --info: #6f8fc9;
+}
+
 :root {
   --radius: 6px;
   --radius-sm: 4px;
@@ -469,6 +496,27 @@
   --title-shadow: 0 2px 5px rgba(0, 0, 0, 0.8);
   --title-weight: 700;
   --title-tracking: 0.09em;
+}
+
+/* Пергамент: книжный живой слой. Двойная тушевая рамка панелей, прямые
+   углы и серифные шрифты: интерфейс должен читаться как разворот книги, а
+   не как приборная панель. Заголовки тяжёлые и спокойные, тушь не мерцает. */
+[data-theme='parchment'] {
+  --frame: 3px double;
+  --frame-inner: 0 0;
+  --corner: 8px;
+  --glow: rgba(201, 161, 69, 0.3);
+  --panel-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  --radius: 4px;
+  --radius-sm: 3px;
+  --title-glow: none;
+  --title-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  --font: "Lora", Constantia, Georgia, serif;
+  --font-title: "Cormorant", "Cinzel", Constantia, Georgia, serif;
+  --font-num: "Cormorant", "Lora", Constantia, Georgia, serif;
+  --font-hand: "Marck Script", "Cormorant", cursive;
+  --title-weight: 700;
+  --title-tracking: 0.06em;
 }
 
 * {

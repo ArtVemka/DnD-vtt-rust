@@ -87,6 +87,7 @@ async function evaluate(client, expression) {
 
     await evaluate(client, `(async () => {
       DnDTheme.apply('${theme}');
+      if ('${process.env.DND_UI_TONE || ''}' === 'light') DnDTheme.setTone('light');
       document.querySelector('#btn-go-create').click();
     })()`);
     await sleep(400);

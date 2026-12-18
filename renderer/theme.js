@@ -23,7 +23,7 @@
   const PERF_KEY = 'dnd-table.perf';
   /** Разрешённые масштабы: ступени выбраны так, чтобы интерфейс не разъезжался. */
   const SCALES = [0.9, 1, 1.15, 1.3];
-  const DEFAULT_THEME = 'traktir';
+  const DEFAULT_THEME = 'parchment';
   const DEFAULT_TONE = 'dark';
 
   /**
@@ -34,6 +34,23 @@
    * Акценты подобраны так, чтобы оставаться читаемыми на своей поверхности.
    */
   const THEMES = [
+    {
+      id: 'parchment',
+      label: 'Пергамент',
+      note: 'книга правил: бумага, тушь и позолота',
+      preview: { bg: '#151009', surface: '#221b11', accent: '#c9a145', text: '#ede3cb' },
+      previewLight: { bg: '#efe3c8', surface: '#f9f1dd', accent: '#8a6a12', text: '#2b2115' },
+      accents: [
+        { label: 'Позолота', color: '#c9a145' },
+        { label: 'Сургуч', color: '#b8433a' },
+        { label: 'Чернила', color: '#5b7fa6' },
+      ],
+      accentsLight: [
+        { label: 'Позолота', color: '#8a6a12' },
+        { label: 'Сургуч', color: '#9a3129' },
+        { label: 'Чернила', color: '#3d6aa6' },
+      ],
+    },
     {
       id: 'standart',
       label: 'Стандартная',

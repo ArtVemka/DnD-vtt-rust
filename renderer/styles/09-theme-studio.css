@@ -272,6 +272,29 @@
   --wash: rgba(138, 90, 24, 0.08);
 }
 
+/* Пергамент: светлый лист, тушь и позолота. */
+[data-tone='light'][data-theme='parchment'] {
+  --bg: #efe3c8;
+  --bg-deep: #e2d4b2;
+  --surface: #f9f1dd;
+  --surface-2: #f2e7cd;
+  --surface-3: #e9dcbc;
+  --border: #d3c19a;
+  --border-strong: #b39e75;
+  --text: #2b2115;
+  --text-dim: #4d3f2c;
+  --muted: #6b5c44;
+  --accent: #8a6a12;
+  --accent-hover: #77590e;
+  --accent-soft: rgba(138, 106, 18, 0.15);
+  --gold: #7d6420;
+  --danger: #a03026;
+  --ok: #4f7a2f;
+  --info: #3f5fb0;
+  --ring: rgba(138, 106, 18, 0.4);
+  --wash: rgba(138, 106, 18, 0.07);
+}
+
 /* ==========================================================================
  * Материалы тем.
  *

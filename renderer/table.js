@@ -4120,7 +4120,7 @@
       }
       if (!board.length) {
         menu.appendChild(el('div', 'map-grid-menu__note',
-          `Саундборд пуст: загрузите MP3, OGG, WAV, M4A, WEBM или FLAC не больше ${limitMb} МБ.`));
+          'Саундборд пуст. Загрузите звук кнопкой ниже.'));
       }
       for (const item of board) {
         const row = el('div', 'map-grid-menu__row map-sound-menu__row');
@@ -4176,7 +4176,7 @@
       upload.addEventListener('click', () => this.soundFile.click());
       menu.appendChild(upload);
       menu.appendChild(el('div', 'map-grid-menu__note',
-        `Звуки хранятся в кампании и занимают её место. Лимит одного файла — ${limitMb} МБ.`));
+        `Звуки хранятся в кампании; лимит файла — ${limitMb} МБ.`));
     }
 
     /** Кю из панели: нажал мастер — играет его окно сразу, стол получает ссылку. */
@@ -6900,7 +6900,9 @@
       this.rollStartedAt = 0;
       // Минимум, на который плашка задерживает результат: иначе ответ сервера
       // приходит раньше, чем глаз успевает заметить бросок.
-      this.minRollMs = 680;
+      // Кость кувыркается и отскакивает около секунды: раньше показывать
+      // результат не имеем права, иначе число всплывёт до посадки кости.
+      this.minRollMs = 1150;
       this.build();
     }
 
@@ -7206,9 +7208,11 @@
       if (single && window.DnDDice3D) {
         if (live && live.sides === sides) {
           // Та же самая кость, что уже крутилась: число проступает на ней,
-          // без второго влёта и скачка размера.
-          live.setValue(String(roll.result));
+          // без второго влёта и скачка размера. host обязан вернуться в DOM
+          // до setValue: кость отсоединённой считает свой бросок законченным
+          // и результат молча проглотит.
           this.last.appendChild(live.host);
+          live.setValue(String(roll.result));
         } else {
           const value = el('span', `dice__last-value is-die dice__last-value--d${sides} dice3d-host`);
           window.DnDDice3D.mount(value, sides, String(roll.result), { size: 168 });
