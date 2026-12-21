@@ -91,6 +91,12 @@ async function evaluate(client, expression) {
       document.querySelector('#btn-go-create').click();
     })()`);
     await sleep(400);
+    if (process.env.DND_UI_SCENE === 'menu') {
+      const menuShot = await client.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(out, Buffer.from(menuShot.data, 'base64'));
+      console.log(out);
+      return;
+    }
     await evaluate(client, `(async () => {
       const input = document.querySelector('#create-name');
       input.value = 'Визуальный тест';

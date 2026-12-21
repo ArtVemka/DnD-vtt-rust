@@ -118,9 +118,16 @@ pub fn import(store: &CampaignStore, bytes: &[u8]) -> PackResult<Value> {
         if base.is_empty() || base.contains('/') || !valid_file_name(base) {
             return Err(pack_err(format!("в архиве недопустимое имя файла: {full_name}")));
         }
+        // Читаем с потоковым лимитом: zip-бомба не должна уехать в память.
+        let remaining = store.quota_bytes().saturating_sub(total_bytes) + 1;
         let mut buffer = Vec::new();
-        file.read_to_end(&mut buffer)
+        file.by_ref()
+            .take(remaining)
+            .read_to_end(&mut buffer)
             .map_err(|_| pack_err("архив повреждён"))?;
+        if buffer.len() as u64 >= remaining {
+            return Err(pack_err(format!("файлы в архиве больше квоты: {full_name}")));
+        }
         total_bytes = total_bytes.saturating_add(buffer.len() as u64);
         files.push((base.to_string(), buffer));
     }

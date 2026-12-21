@@ -152,6 +152,23 @@
         { label: 'Медь', color: '#8a4a2a' },
         { label: 'Патина', color: '#39696f' }
       ]
+    },
+    {
+      id: 'cave',
+      label: 'Тёплая пещера',
+      note: 'базальт, янтарь и отблеск факела',
+      preview: { bg: '#2B1E19', surface: '#16110F', accent: '#D9822B', text: '#F2E3CE' },
+      previewLight: { bg: '#efe6d8', surface: '#f7f1e6', accent: '#a35c14', text: '#2b1c10' },
+      accents: [
+        { label: 'Янтарь', color: '#D9822B' },
+        { label: 'Медь', color: '#b8713a' },
+        { label: 'Бронза', color: '#a06a2c' }
+      ],
+      accentsLight: [
+        { label: 'Янтарь', color: '#a35c14' },
+        { label: 'Медь', color: '#8a4d20' },
+        { label: 'Бронза', color: '#80602a' }
+      ]
     }
   ];
 

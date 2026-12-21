@@ -178,6 +178,29 @@
   --wash: rgba(63, 122, 51, 0.07);
 }
 
+/* Пещера: тёплый камень и песок днём, янтарь темнеет до бронзы. */
+[data-tone='light'][data-theme='cave'] {
+  --bg: #efe6d8;
+  --bg-deep: #e3d7c4;
+  --surface: #f7f1e6;
+  --surface-2: #eae0cf;
+  --surface-3: #ddcfb9;
+  --border: #cdbb9f;
+  --border-strong: #b39a78;
+  --text: #2b1c10;
+  --text-dim: #6b5232;
+  --muted: #7d6a52;
+  --accent: #a35c14;
+  --accent-hover: #8a4c10;
+  --accent-soft: rgba(163, 92, 20, 0.14);
+  --gold: #8a6a12;
+  --danger: #9f3b32;
+  --ok: #5f7a33;
+  --info: #4a6a94;
+  --ring: rgba(163, 92, 20, 0.45);
+  --wash: rgba(163, 92, 20, 0.07);
+}
+
 /* Магия: светлая бумага, индиго и золото. */
 [data-tone='light'][data-theme='magiya'] {
   --bg: #f1edfa;
@@ -602,17 +625,9 @@
 [data-theme='magiya'] .btn { border-radius: 13px 2px 12px 3px; }
 [data-theme='traktir'] .btn { border-radius: 7px 2px 6px 3px; }
 
-/* Переплётное золото: по кожаной кнопке идёт внутренняя рамка, как тиснение
-   на корешке. На accent и мелких кнопках рамка не нужна — первые и так
-   горят, вторые слишком малы. */
-[data-theme='standart'] .btn:not(.btn--accent):not(.btn--danger):not(.btn--tiny):not(.btn--icon)::before {
-  content: '';
-  position: absolute;
-  inset: 3px 5px;
-  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
-  border-radius: 7px 2px 8px 3px;
-  pointer-events: none;
-}
+/* Внутренняя отделка пластины: у Океана канат, у Магии руна. У «Стандарта»
+   внутреннего канта нет: жёлтая рамка внутри кнопок спорила с холодной
+   палитрой темы. */
 
 /* Океан: по краю пластины витой канат. Пунктирная рамка — и есть пряди. */
 [data-theme='okean'] .btn:not(.btn--accent):not(.btn--danger):not(.btn--tiny):not(.btn--icon)::before {
@@ -2101,30 +2116,33 @@
   display: none;
 }
 
-[data-theme='okean'] .home-scene {
-  background: var(--scene-beach) center / cover no-repeat;
+/* Пещера: дом встречает тем же гротом, что и стол под ногами; слои
+ * других тем гасим, чтобы они не светились сквозь камень. */
+[data-theme='cave'] .home-scene {
+  background: var(--scene-cave) center / cover no-repeat;
 }
 
-/* Трава-кусты: поверх открытки, под контентом экрана. Не перехватывает
-   клики; наклоняет курсор app.js. */
-.grass-fx {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  display: none;
-}
-[data-theme='okean'] .grass-fx { display: block; }
-[data-theme='okean'] .home-scene__sky,
-[data-theme='okean'] .home-scene__far,
-[data-theme='okean'] .home-scene__mid,
-[data-theme='okean'] .home-scene__near {
+[data-theme='cave'] .home-scene__sky,
+[data-theme='cave'] .home-scene__far,
+[data-theme='cave'] .home-scene__mid,
+[data-theme='cave'] .home-scene__near {
   background-image: none;
   animation: none;
 }
-/* Пузыри ушли бы под воду; на пляже они читались бы как шум. */
-[data-theme='okean'] .home-scene__particles {
+
+[data-theme='cave'] .home-scene__sky::after,
+[data-theme='cave'] .home-scene__far::before,
+[data-theme='cave'] .home-scene__far::after,
+[data-theme='cave'] .home-scene__mid::before {
   display: none;
 }
+
+/* Светлый тон: пещера становится тёплым камнем при свете дня. */
+[data-tone='light'][data-theme='cave'] body::before,
+[data-tone='light'][data-theme='cave'] .home-scene {
+  background:
+    radial-gradient(900px 480px at 50% -140px, rgba(224, 176, 125, 0.55), transparent 70%),
+    radial-gradient(700px 420px at 10% 110%, rgba(163, 92, 20, 0.14), transparent 70%),
+    linear-gradient(180deg, #f2ead9, #d9c9b2);
+}
+

@@ -9201,44 +9201,5 @@ const gridRow = el('div', 'settings__row');
   initHome().catch((error) => toast(`Ошибка запуска: ${error.message}`, 'error'));
   void checkUpdatesOnStart();
 
-  /* Трава океана: кусты уже качает ветер (SMIL в index.html); курсор
-     добавляет наклон ближайшим кустам, который сам затухает. */
-  (() => {
-    const svg = document.querySelector('.grass-fx');
-    if (!svg) return;
-    const clusters = [...svg.querySelectorAll('.gcl')].map((g) => ({
-      g, cx: +g.dataset.cx, cy: +g.dataset.cy, tilt: 0, target: 0,
-    }));
-    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-    let lastX = null, vx = 0, raf = 0;
-
-    const step = () => {
-      let alive = false;
-      for (const c of clusters) {
-        c.target *= 0.86;
-        c.tilt += (c.target - c.tilt) * 0.2;
-        if (Math.abs(c.tilt) > 0.05) alive = true;
-        c.g.setAttribute('transform', `rotate(${c.tilt.toFixed(2)} ${c.cx} ${c.cy})`);
-      }
-      raf = alive ? requestAnimationFrame(step) : 0;
-    };
-
-    document.addEventListener('pointermove', (e) => {
-      if (document.body.dataset.theme !== 'okean') return;
-      const r = svg.getBoundingClientRect();
-      if (!r.width) return;
-      const s = Math.max(r.width / 1600, r.height / 900); // slice: тот же кроп, что у открытки
-      const x = (e.clientX - r.left - (r.width - 1600 * s) / 2) / s;
-      const y = (e.clientY - r.top - (r.height - 900 * s) / 2) / s;
-      if (lastX !== null) vx = vx * 0.6 + clamp((x - lastX) * 4, -60, 60) * 0.4;
-      lastX = x;
-      for (const c of clusters) {
-        const d2 = (x - c.cx) ** 2 + (y - c.cy) ** 2;
-        const infl = Math.exp(-d2 / (180 * 180));
-        if (infl > 0.02) c.target = clamp(c.target + infl * vx * 0.06, -7, 7);
-      }
-      if (!raf) raf = requestAnimationFrame(step);
-    }, { passive: true });
-  })();
 
 })();

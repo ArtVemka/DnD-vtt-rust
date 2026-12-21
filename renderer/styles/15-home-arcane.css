@@ -1,0 +1,326 @@
+/* ==================================================================
+ * Главный экран: форма «Arcane Material», цвет темы.
+ * Раскладка (медальон, карточки-пилюли, группы) едина во всех темах,
+ * а палитра берётся из токенов темы: акцент красит кнопку «Продолжить»,
+ * иконки разделов и кромку медальона; в светлом тоне хром сам
+ * становится светлым, отдельного светлого переопределения палитры нет.
+ * Файл последний в каскаде и намеренно завязан на #screen-home: правила
+ * тем ([data-theme='…'] .home__…, [data-tone=…] .card) имеют класс-
+ * специфичность и уступают id-селектору, поэтому перебивать их можно
+ * только отсюда.
+ * ================================================================== */
+
+#screen-home {
+  /* Поверхность из bg/surface темы, акцент из --accent (его переписывает
+     выбор цвета профиля), чернила на акценте из --accent-ink. */
+  --hm-surface: color-mix(in srgb, var(--bg) 82%, transparent);
+  --hm-surface-high: var(--surface-3);
+  --hm-primary: var(--accent);
+  --hm-on-primary: var(--accent-ink);
+  --hm-secondary: var(--surface-3);
+  --hm-on-secondary: var(--text);
+  --hm-outline: color-mix(in srgb, var(--accent) 22%, transparent);
+  --hm-outline-strong: color-mix(in srgb, var(--accent) 45%, transparent);
+  --hm-text: var(--text);
+  --hm-text-variant: var(--text-dim);
+  --hm-foot-border: color-mix(in srgb, var(--text) 20%, transparent);
+  --hm-foot-border-hover: color-mix(in srgb, var(--text) 38%, transparent);
+  --hm-foot-wash: var(--hover-wash);
+  --hm-note-bg: color-mix(in srgb, var(--bg) 55%, transparent);
+  --hm-note-border: color-mix(in srgb, var(--text) 10%, transparent);
+  --hm-ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Гуманистический гротеск по ТЗ: даже в пергаменте интерфейс дома
+     остаётся строгим sans, серифы уходят только в заголовки. */
+  --hm-ui: "Segoe UI", Roboto, Inter, system-ui, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Светлый тон: только тени теплее, палитра уже пришла из токенов. */
+html[data-tone='light'] #screen-home .home__group,
+html[data-tone='light'] #screen-home .home__logo {
+  box-shadow: 0 12px 32px var(--shadow-press);
+}
+
+/* ---------------------------------------------------- Шапка: медальон */
+
+/* Круглый медальон 52px вместо прежнего щита с d20: латунная кромка,
+     встроенная сцена и монограмма. Сидит на своём фоне, поэтому не
+     зависит от тона страницы. */
+#screen-home .home__logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 18px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  border-radius: 50%;
+  background: var(--hm-surface-high);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 6px 18px var(--shadow-press);
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--hm-primary);
+  text-shadow: none;
+  animation: none;
+  transform: none;
+}
+
+#screen-home .home__logo::before {
+  content: none;
+}
+
+/* ---------------------------------------------------- Шапка: заголовок */
+
+/* Тёплый градиент вместо цвета темы. Свечение именно через drop-shadow:
+     у текста с background-clip: text и прозрачной заливкой text-shadow
+     просвечивает сквозь глифы и мылит градиент. */
+#screen-home .home__title {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(30px, 4.4vw, 50px);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: transparent;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--text) 40%, #FFF8E7) 20%, var(--gold) 78%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 12px color-mix(in srgb, var(--gold) 22%, transparent));
+  text-shadow: none;
+  animation: none;
+}
+
+/* Только background-image: шортхенд background сбросил бы
+     background-clip: text, и заголовок стал бы тёмным прямоугольником. */
+html[data-tone='light'] #screen-home .home__title {
+  background-image: linear-gradient(100deg, var(--text) 22%, color-mix(in srgb, var(--gold) 75%, var(--text)) 80%);
+  filter: drop-shadow(0 1px 6px rgba(60, 42, 10, 0.18));
+}
+
+#screen-home .home__subtitle {
+  margin: 14px 0 0;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--hm-text-variant);
+}
+
+/* ---------------------------------------------------- Карточки-секции */
+
+/* Tonal surface: матовая заливка вместо стекла, мягкая тень, латунная
+     обводка 0.22 (на hover 0.45). Без внутренних свечений и текстур. */
+#screen-home .home__group {
+  padding: 28px;
+  background: var(--hm-surface);
+  background-image: none;
+  border: 1px solid var(--hm-outline);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px var(--shadow-press);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.22s var(--hm-ease);
+}
+
+#screen-home .home__group:hover {
+  border-color: var(--hm-outline-strong);
+}
+
+#screen-home .home__group__title {
+  padding-bottom: 0;
+  border-bottom: none;
+  margin-bottom: 20px;
+  font-family: var(--hm-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--hm-primary);
+}
+
+/* Иконки 24px с обводкой 1.75: тоньше на тёмной подложке теряются.
+     Цвет общий латунный: разделы различает подпись, не цвет. */
+#screen-home .home__group-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--hm-primary);
+}
+
+#screen-home .home__group-icon svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.75;
+}
+
+/* ---------------------------------------------------- Кнопки-пилюли */
+
+/* Filled tonal для второй кнопки: плоская заливка, без 3D-кромок и
+     текстур прошлых тем. Текст по центру пилюли. */
+#screen-home .card {
+  min-height: 48px;
+  padding: 0 22px;
+  background: var(--hm-secondary);
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--hm-on-secondary);
+  font-family: var(--hm-ui);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-align: center;
+  transition:
+    transform 0.22s var(--hm-ease),
+    box-shadow 0.22s var(--hm-ease),
+    background-color 0.22s var(--hm-ease);
+}
+
+#screen-home .card__title {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+/* Tonal state layer на hover: +8% светлого поверх заливки и подъём. */
+#screen-home .card:hover {
+  background: color-mix(in srgb, var(--hm-on-secondary) 8%, var(--hm-secondary));
+  border-color: transparent;
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+#screen-home .card:active {
+  transform: scale(0.98);
+}
+
+/* Filled primary: латунная заливка, тёмные чернила, тёплое свечение. */
+#screen-home .card--primary {
+  background: var(--hm-primary);
+  color: var(--hm-on-primary);
+}
+
+#screen-home .card--primary .card__title {
+  color: inherit;
+}
+
+#screen-home .card--primary:hover {
+  background: color-mix(in srgb, #fff 8%, var(--hm-primary));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 25%, transparent);
+  transform: translateY(-1px);
+}
+
+#screen-home .card--primary:active {
+  transform: scale(0.98);
+}
+
+/* ---------------------------------------------------- Подвал */
+
+#screen-home .home__footer {
+  gap: 16px;
+}
+
+#screen-home .home__foot-btn {
+  height: 38px;
+  padding: 0 18px;
+  background: transparent;
+  border: 1px solid var(--hm-foot-border);
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--hm-text-variant);
+  font-family: var(--hm-ui);
+  font-size: 13px;
+  transition:
+    color 0.22s var(--hm-ease),
+    border-color 0.22s var(--hm-ease),
+    background-color 0.22s var(--hm-ease);
+}
+
+#screen-home .home__foot-btn:hover {
+  background: var(--hm-foot-wash);
+  border-color: var(--hm-foot-border-hover);
+  color: var(--hm-text);
+}
+
+#screen-home .home__foot-icon svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+}
+
+/* ---------------------------------------------------- Сноска */
+
+/* Полупрозрачная подложка вместо голого текста: строка о папке данных
+     и объяснение P2P читаются как одна ненавязчивая сноска. */
+#screen-home .home__notice {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 10px 18px;
+  background: var(--hm-note-bg);
+  border: 1px solid var(--hm-note-border);
+  border-radius: 12px;
+  color: var(--hm-text-variant);
+  font-family: var(--hm-ui);
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+#screen-home .home__mode {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--hm-ui);
+  font-size: 12px;
+  color: inherit;
+  opacity: 1;
+}
+
+/* Пещера: карточки — матовый базальт, кромка тёплый песок, а не янтарь;
+ * нижняя подложка читается как тёмный камень, а не как стекло. */
+[data-theme='cave'] #screen-home {
+  --hm-surface: rgba(24, 17, 13, 0.86);
+  --hm-primary: #c08a52; /* приглушённая бронза: заголовки разделов */
+  --hm-outline: rgba(201, 151, 95, 0.16);
+  --hm-outline-strong: rgba(201, 151, 95, 0.38);
+  --hm-secondary: #2b211b;
+  --hm-on-secondary: #f0e4d2;
+  --hm-note-bg: rgba(26, 18, 14, 0.72);
+  --hm-note-border: rgba(201, 151, 95, 0.12);
+}
+
+/* Пергаментный медальон и primary-кнопки с янтарно-медным градиентом
+     и тёмными чернилами: специфичнее базового #screen-home .card--primary. */
+[data-theme='cave'] #screen-home .home__logo {
+  color: #ecd0a0;
+  border-color: rgba(201, 151, 95, 0.4);
+}
+
+[data-theme='cave'] #screen-home .card--primary {
+  background: linear-gradient(165deg, #eba54f, #c1762e 70%, #a86427);
+  color: #241a14;
+}
+
+[data-theme='cave'] #screen-home .card--primary:hover {
+  background: linear-gradient(165deg, #f4b264, #cd8138 70%, #b06c2c);
+  box-shadow: 0 0 18px rgba(217, 130, 43, 0.28);
+}
+
+html[data-tone='light'][data-theme='cave'] #screen-home {
+  --hm-surface: rgba(250, 244, 234, 0.88);
+  --hm-primary: #a35c14;
+  --hm-outline: rgba(163, 92, 20, 0.25);
+  --hm-outline-strong: rgba(163, 92, 20, 0.45);
+  --hm-secondary: #e5d8c2;
+  --hm-on-secondary: #2b1c10;
+  --hm-note-bg: rgba(247, 241, 230, 0.8);
+  --hm-note-border: rgba(163, 92, 20, 0.15);
+}
+
+html[data-tone='light'][data-theme='cave'] #screen-home .home__logo {
+  color: #8a4c10;
+  border-color: rgba(163, 92, 20, 0.4);
+}

@@ -1,0 +1,402 @@
+/* ==================================================================
+ * Слой 16: «Arcane Material» — форма единая, цвет темы.
+ *
+ * Файл последний в каскаде и отвечает за форму хромы: пилюли, скругления,
+ * Blur, спокойные тени. Цвета не хардкодятся: --ar-* выводятся из токенов
+ * текущей темы и тона, поэтому хром окрашивается в палитру темы (лес —
+ * зелёный, трактир — медовый, магия — фиолетовая), а в светлом тоне
+ * становится светлым. Тени берутся у темы (--panel-shadow, --shadow-press).
+ * ================================================================== */
+
+html {
+  /* Поверхность из bg/surface темы с прозрачностью под сцену; акцент из
+     --accent (его переписывает выбор цвета профиля); чернила на акценте
+     из --accent-ink. */
+  --ar-surface: color-mix(in srgb, var(--bg) 90%, transparent);
+  --ar-surface-high: color-mix(in srgb, var(--surface-3) 92%, transparent);
+  --ar-card: var(--surface-2);
+  --ar-deep: color-mix(in srgb, var(--bg-deep) 94%, transparent);
+  --ar-primary: var(--accent);
+  --ar-primary-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --ar-on-primary: var(--accent-ink);
+  --ar-secondary: var(--surface-3);
+  --ar-on-secondary: var(--text);
+  --ar-outline: color-mix(in srgb, var(--border-strong) 45%, transparent);
+  --ar-outline-strong: color-mix(in srgb, var(--border-strong) 80%, transparent);
+  --ar-text: var(--text);
+  --ar-text-variant: var(--text-dim);
+  --ar-glow: color-mix(in srgb, var(--accent) 32%, transparent);
+  --ar-wash: var(--hover-wash);
+  --ar-wash-border: color-mix(in srgb, var(--text) 22%, transparent);
+  --ar-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ar-ui: "Segoe UI", Roboto, Inter, system-ui, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* ---------------------------------------------------- Кнопки-пилюли */
+
+html[data-theme] .btn:not(.btn--accent):not(.btn--danger) {
+  appearance: none;
+  padding: 9px 16px;
+  background: var(--ar-secondary);
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--ar-on-secondary);
+  font-family: var(--ar-ui);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.22s var(--ar-ease),
+    border-color 0.22s var(--ar-ease),
+    color 0.22s var(--ar-ease),
+    transform 0.22s var(--ar-ease);
+}
+
+html[data-theme] .btn:not(.btn--accent):not(.btn--danger):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ar-on-secondary) 8%, var(--ar-secondary));
+  border-color: transparent;
+  color: var(--ar-on-secondary);
+}
+
+html[data-theme] .btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+html[data-theme] .btn--accent {
+  background: var(--ar-primary);
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--ar-on-primary);
+  font-family: var(--ar-ui);
+  font-weight: 600;
+}
+
+html[data-theme] .btn--accent:hover:not(:disabled) {
+  background: color-mix(in srgb, #fff 8%, var(--ar-primary));
+  border-color: transparent;
+}
+
+html[data-theme] .btn--ghost {
+  background: transparent;
+  border-color: var(--ar-outline);
+  color: var(--ar-text-variant);
+}
+
+html[data-theme] .btn--ghost:hover:not(:disabled) {
+  background: var(--ar-wash);
+  border-color: var(--ar-wash-border);
+  color: var(--ar-text);
+}
+
+html[data-theme] .btn--danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+html[data-theme] .btn--danger.btn--ghost {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-bright);
+}
+
+html[data-theme] .btn--tiny {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+/* ---------------------------------------------------- Поля ввода */
+
+html[data-theme] .field__input,
+html[data-theme] .input,
+html[data-theme] .select,
+html[data-theme] .textarea {
+  background: color-mix(in srgb, var(--bg-deep) 70%, transparent);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 12px;
+  box-shadow: none;
+  color: var(--ar-text);
+  font-family: var(--ar-ui);
+}
+
+html[data-theme] .field__input:focus,
+html[data-theme] .input:focus,
+html[data-theme] .select:focus,
+html[data-theme] .textarea:focus {
+  border-color: var(--ar-outline-strong);
+  box-shadow: 0 0 0 3px var(--ar-primary-soft);
+}
+
+html[data-theme] .field__label {
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ar-text-variant);
+}
+
+/* ---------------------------------------------------- Панели и секции */
+
+html[data-theme] .panel {
+  background: var(--ar-surface);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 16px;
+  box-shadow: var(--panel-shadow);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: border-color 0.22s var(--ar-ease);
+}
+
+html[data-theme] .panel:hover {
+  border-color: var(--ar-outline-strong);
+}
+
+html[data-theme] .panel::before,
+html[data-theme] .panel::after {
+  content: none;
+  display: none;
+}
+
+html[data-theme] .panel__title {
+  font-family: var(--ar-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--ar-primary);
+}
+
+html[data-theme] .side-group__head {
+  font-family: var(--ar-ui);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  color: var(--ar-primary);
+}
+
+html[data-theme] .side-group__head:hover {
+  color: var(--ar-on-primary);
+  background: transparent;
+}
+
+/* ---------------------------------------------------- Топбар, вкладки,
+   меню, бейджи */
+
+html[data-theme] .topbar {
+  background: var(--ar-surface);
+  background-image: none;
+  border-bottom: 1px solid var(--ar-outline);
+  box-shadow: 0 6px 20px var(--shadow-press);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+html[data-theme] .tabs {
+  background: transparent;
+  border-bottom: 1px solid var(--ar-outline);
+}
+
+html[data-theme] .tabs__btn {
+  background: transparent;
+  color: var(--ar-text-variant);
+  font-family: var(--ar-ui);
+  font-weight: 600;
+  transition: color 0.22s var(--ar-ease);
+}
+
+html[data-theme] .tabs__btn.is-active {
+  background: transparent;
+  color: var(--ar-primary);
+  box-shadow: inset 0 -2px 0 var(--ar-primary);
+}
+
+html[data-theme] .menu-pop {
+  background: var(--ar-card);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px var(--shadow-press);
+}
+
+html[data-theme] .menu-pop__item {
+  font-family: var(--ar-ui);
+  color: var(--ar-text);
+  border-radius: 10px;
+}
+
+html[data-theme] .menu-pop__item:hover {
+  background: var(--ar-wash);
+}
+
+html[data-theme] .badge {
+  background: var(--ar-secondary);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--ar-on-secondary);
+  font-family: var(--ar-ui);
+}
+
+/* ---------------------------------------------------- Модалки и карточки-
+   диалоги */
+
+html[data-theme] .modal-overlay {
+  background: var(--scrim);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+html[data-theme] .modal {
+  background: var(--ar-card);
+  background-image: none;
+  border: 1px solid var(--ar-outline-strong);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px var(--shadow-press);
+  color: var(--ar-text);
+}
+
+html[data-theme] .modal__title {
+  font-family: var(--ar-ui);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ar-primary);
+}
+
+html[data-theme] .dialog {
+  background: var(--ar-surface);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px var(--shadow-press);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--ar-text);
+}
+
+html[data-theme] .dialog__title {
+  font-family: var(--font-title);
+  font-weight: 600;
+  color: var(--ar-primary);
+}
+
+html[data-theme] .dialog__text {
+  color: var(--ar-text-variant);
+}
+
+/* ---------------------------------------------------- Списки выбора
+   (кампании на загрузке, листы на подключении) */
+
+html[data-theme] .campaign,
+html[data-theme] .sheet-choice__item {
+  background: var(--ar-secondary);
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: none;
+  transition: background-color 0.22s var(--ar-ease), border-color 0.22s var(--ar-ease);
+}
+
+html[data-theme] .campaign:hover,
+html[data-theme] .sheet-choice__item:hover {
+  background: color-mix(in srgb, var(--ar-on-secondary) 8%, var(--ar-secondary));
+}
+
+html[data-theme] .campaign.is-selected,
+html[data-theme] .sheet-choice__item.is-selected {
+  border-color: var(--ar-outline-strong);
+  background: color-mix(in srgb, var(--ar-on-secondary) 6%, var(--ar-secondary));
+}
+
+html[data-theme] .load-selected {
+  background: var(--ar-secondary);
+  border: 1px solid var(--ar-outline);
+  border-radius: 14px;
+}
+
+/* ---------------------------------------------------- Хром карты: табы,
+   зум, всплывающие меню сетки, история бросков. Темы красят их светлым на
+   светлой сцене, перебиваем на арканную тёмную. */
+
+html[data-theme] .map-controls {
+  background: var(--ar-surface);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px var(--shadow-press);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+html[data-theme] .map-tabs {
+  background: var(--ar-surface);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+html[data-theme] .map-tab {
+  background: transparent;
+  color: var(--ar-text-variant);
+  border-radius: 999px;
+  font-family: var(--ar-ui);
+}
+
+html[data-theme] .map-tab:hover {
+  background: var(--ar-wash);
+  color: var(--ar-text);
+}
+
+html[data-theme] .map-tab.is-active {
+  background: var(--ar-secondary);
+  color: var(--ar-on-secondary);
+  box-shadow: none;
+}
+
+html[data-theme] .map-zoom {
+  background: var(--ar-card);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px var(--shadow-press);
+  color: var(--ar-text-variant);
+}
+
+html[data-theme] .map-grid-menu {
+  background: var(--ar-card);
+  background-image: none;
+  border: 1px solid var(--ar-outline-strong);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px var(--shadow-press);
+  color: var(--ar-text);
+}
+
+html[data-theme] .dice__history {
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  background-image: none;
+  border: 1px solid var(--ar-outline);
+  border-radius: 12px;
+  color: var(--ar-text);
+}
+
+/* ---------------------------------------------------- Тосты */
+
+html[data-theme] .toast {
+  background: var(--ar-card);
+  background-image: none;
+  border: 1px solid;
+  border-color: var(--ar-outline);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px var(--shadow-press);
+  color: var(--ar-text);
+  font-family: var(--ar-ui);
+}
+
+/* Тип тоста держим на левой кромке, как в базовом слое. */
+html[data-theme] .toast--ok { border-left-color: var(--ok); }
+html[data-theme] .toast--error { border-left-color: var(--danger); }
+html[data-theme] .toast--info { border-left-color: var(--accent); }

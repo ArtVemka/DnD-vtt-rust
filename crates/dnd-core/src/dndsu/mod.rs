@@ -18,6 +18,8 @@ use parse::{card_id_from_url, parse_index, parse_item_card, parse_monster_card};
 
 /// Базовый адрес сайта.
 pub const BASE_URL: &str = "https://dnd.su";
+/// Потолок скачиваемого арта: 12 МБ хватает любому портрету, обрываем мусорные ответы.
+pub const MAX_ART_BYTES: u64 = 12 * 1024 * 1024;
 
 const USER_AGENT: &str = "DnD-vtt-rust/1.0 (offline VTT; cache + search)";
 
@@ -151,7 +153,8 @@ impl Client {
             .map_err(|err| DndsuError::Network(format!("Не удалось прочитать ответ dnd.su: {err}")))
     }
 
-    /// GET картинки с dnd.su (галерея) как байты.
+    /// GET картинки с dnd.su (галерея) как байты. Арты ограничены лимитом:
+    /// URL приходит из HTML страницы, чужой «картинке» не даём съесть память.
     pub async fn get_bytes(&self, url: &str) -> DndsuResult<Vec<u8>> {
         self.throttle().await;
         let response = self
@@ -166,11 +169,23 @@ impl Client {
                 response.status().as_u16()
             )));
         }
-        response
+        if response.content_length().unwrap_or(0) > MAX_ART_BYTES {
+            return Err(DndsuError::Network(format!(
+                "картинка больше {} МБ: {url}",
+                MAX_ART_BYTES / 1024 / 1024
+            )));
+        }
+        let bytes = response
             .bytes()
             .await
-            .map(|bytes| bytes.to_vec())
-            .map_err(|err| DndsuError::Network(format!("Не удалось скачать картинку: {err}")))
+            .map_err(|err| DndsuError::Network(format!("Не удалось скачать картинку: {err}")))?;
+        if bytes.len() as u64 > MAX_ART_BYTES {
+            return Err(DndsuError::Network(format!(
+                "картинка больше {} МБ: {url}",
+                MAX_ART_BYTES / 1024 / 1024
+            )));
+        }
+        Ok(bytes.to_vec())
     }
 }
 
