@@ -1,7 +1,7 @@
 //! Discord Rich Presence over the local IPC pipe.
 //!
 //! Discord is optional: when the client is not running the thread stays idle
-//! and every update silently does nothing, exactly like the Electron build.
+//! and every update silently does nothing.
 
 use std::sync::mpsc::{self, Sender};
 

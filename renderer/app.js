@@ -683,7 +683,6 @@ let chosenSheetId = null;
   /** Обновляет присутствие. Discord может быть не запущен: ошибок не показываем. */
   function syncPresence() {
     if (!desktop || typeof desktop.setPresence !== 'function') return;
-    if (desktop.isAndroid) return;
     try {
       const result = desktop.setPresence(presenceState());
       if (result && typeof result.catch === 'function') result.catch(() => {});
@@ -2751,8 +2750,8 @@ let chosenSheetId = null;
   }
 
   /**
-   * Кнопка импорта из Open5e. На Android моста нет, поэтому там она просто
-   * не появляется: молчаливая кнопка, которая ничего не делает, хуже.
+   * Кнопка импорта из Open5e. Появляется только если мост объявляет метод:
+   * молчаливая кнопка, которая ничего не делает, хуже.
    */
   function makeBestiaryButton() {
     if (typeof desktop === 'undefined' || typeof desktop.searchOpen5e !== 'function') return null;
@@ -6940,8 +6939,7 @@ let chosenSheetId = null;
       appBox.appendChild(shotButton);
     }
 
-    // Автосохранение кампании. Таймер живёт в main-процессе, здесь только
-    // выбор; на Android стола нет, и строки тоже нет.
+    // Автосохранение кампании. Таймер живёт в main-процессе, здесь только выбор.
     if (typeof desktop.setAutosaveInterval === 'function') {
       const autosaveRow = el('div', 'settings__row');
       autosaveRow.appendChild(el('span', 'settings__label', 'Автосохранение'));
@@ -7000,8 +6998,8 @@ let chosenSheetId = null;
               new Date(copy.at).toLocaleString('ru-RU', {
                 day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
               })));
-            // Без моста restoreBackup (Android, старый preload) список остаётся
-            // справочным: кнопка, которая ничего не делает, хуже её отсутствия.
+            // Без моста restoreBackup список остаётся справочным:
+            // кнопка, которая ничего не делает, хуже её отсутствия.
             if (typeof desktop.restoreBackup === 'function') {
               const restore = el('button', 'btn btn--tiny', 'Вернуть');
               restore.type = 'button';
@@ -7323,8 +7321,8 @@ let chosenSheetId = null;
       return row;
     };
 
-    // Присутствие в Discord: только настольная версия. Android-мост метод не
-    // объявляет, поэтому одной проверки моста достаточно.
+    // Присутствие в Discord: метод объявляет только десктопный мост,
+    // поэтому одной проверки моста достаточно.
     if (desktop && typeof desktop.setPresence === 'function') {
       const discordBox = el('div', 'box');
       discordBox.appendChild(el('div', 'box__title', 'Discord'));
@@ -7344,8 +7342,8 @@ let chosenSheetId = null;
       generalPanel.appendChild(discordBox);
     }
 
-    // Обновления: только установленная Windows-версия. Портативная и Android
-    // обновляются вручную, поэтому кнопка им не нужна.
+    // Обновления: только установленная Windows-версия. Портативная
+    // обновляется вручную, поэтому кнопка ей не нужна.
     if (config.canUpdate && desktop && typeof desktop.checkForUpdates === 'function') {
       const updateBox = el('div', 'box');
       updateBox.appendChild(el('div', 'box__title', 'Обновления'));

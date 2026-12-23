@@ -175,10 +175,6 @@ fn clean_player_key(value: Option<&Value>) -> String {
         .collect()
 }
 
-fn strings(value: &Value) -> Vec<Value> {
-    value.as_array().cloned().unwrap_or_default()
-}
-
 impl RoomState {
     pub fn new(campaign: Value) -> Self {
         let mut state = Self {

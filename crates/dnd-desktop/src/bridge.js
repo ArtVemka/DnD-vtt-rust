@@ -1,5 +1,4 @@
-// Tauri bridge: the renderer talks to the Rust backend through window.desktop,
-// the same shape preload.js exposed under Electron.
+// Tauri bridge: the renderer talks to the Rust backend through window.desktop.
 (function () {
   'use strict';
 
@@ -21,8 +20,6 @@
   }
 
   window.desktop = {
-    isElectron: true,
-    isAndroid: false,
     getConfig: () => call('app_config'),
     quitApp: () => call('app_quit'),
     setAutosaveInterval: (seconds) => call('app_autosave_interval', { seconds }),

@@ -18,7 +18,6 @@ use dnd_server::create_app;
 use dnd_server::net;
 use dnd_server::table::{Table, create_io};
 use serde_json::{Value, json};
-use socketioxide::SocketIo;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -27,11 +26,8 @@ use tokio::sync::watch;
 mod p2p;
 mod presence;
 
-/// Data lives where the Electron version kept it, so existing campaigns open.
+/// Портативный режим: данные в `data\` рядом с exe, если рядом лежит portable.txt.
 fn portable_data_dir() -> Option<PathBuf> {
-    if let Ok(dir) = std::env::var("PORTABLE_EXECUTABLE_DIR") {
-        return Some(PathBuf::from(dir).join("data"));
-    }
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
     dir.join("portable.txt").exists().then(|| dir.join("data"))
@@ -61,7 +57,6 @@ struct Host {
     shutdown: watch::Sender<bool>,
     handle: tokio::task::JoinHandle<()>,
     table: Arc<Table>,
-    io: SocketIo,
 }
 
 struct AppState {
@@ -684,7 +679,7 @@ async fn host_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
         host_key.clone(),
         Some(Arc::new(store)),
     );
-    let (layer, io) = create_io(table.clone());
+    let (layer, _io) = create_io(table.clone());
     let renderer = renderer_dir(&app);
     let router = create_app(table.clone(), &renderer.to_string_lossy()).layer(layer);
 
@@ -715,7 +710,6 @@ async fn host_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Result
         shutdown,
         handle,
         table,
-        io,
     });
 
     Ok(json!({
