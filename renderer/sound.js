@@ -638,14 +638,48 @@
   }
 
   /**
-   * @param {'click'|'dice'} kind
-   * @param {boolean} [force] сыграть даже при выключенном звуке
+   * Стук кости о стол. strength 0..1: громче и звонче удар, который
+   * сильнее приземлился. Короткий, чтобы россыпь костей не гудела.
+   * @param {AudioContext} ctx
+   * @param {number} [strength]
    */
-  function play(kind = 'click', force = false) {
+  function playDiceHit(ctx, strength = 0.6) {
+    const s = Math.max(0.15, Math.min(1, strength));
+    const jitter = 0.9 + Math.random() * 0.25;
+    switch (skin()) {
+      case 'les':
+        hiss(ctx, 0.05, 0.02 * s, 900, 0.8, 'lowpass');
+        tone(ctx, 150 * jitter, 0.05, 0.02 * s, 'triangle', 110 * jitter);
+        break;
+      case 'okean':
+        tone(ctx, 300 * jitter, 0.06, 0.02 * s, 'sine', 220 * jitter);
+        hiss(ctx, 0.06, 0.014 * s, 700, 0.8, 'lowpass');
+        break;
+      case 'magiya':
+        tone(ctx, 1180 * jitter, 0.05, 0.016 * s, 'sine', 1500 * jitter);
+        break;
+      case 'par':
+        tone(ctx, 210 * jitter, 0.04, 0.022 * s, 'square', 160 * jitter);
+        hiss(ctx, 0.025, 0.018 * s, 3400, 1.8, 'highpass');
+        break;
+      default:
+        tone(ctx, 175 * jitter, 0.045, 0.026 * s, 'triangle', 120 * jitter);
+        hiss(ctx, 0.03, 0.02 * s, 2600, 1.6, 'highpass');
+        break;
+    }
+  }
+
+  /**
+   * @param {'click'|'dice'|'diceHit'} kind
+   * @param {boolean} [force] сыграть даже при выключенном звуке
+   * @param {number} [amount] сила удара для diceHit, 0..1
+   */
+  function play(kind = 'click', force = false, amount = 1) {
     if (!force && !enabled()) return;
     const ctx = ensure();
     if (!ctx) return;
     if (kind === 'dice') playDice(ctx);
+    else if (kind === 'diceHit') playDiceHit(ctx, amount);
     else playClick(ctx);
   }
 

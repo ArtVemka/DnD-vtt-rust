@@ -320,7 +320,22 @@
     context.restore();
   }
 
-  function draw(context, shape, size, ax, ay, az, value, showValue, target, lift = 0, shift = 0, valueAlpha = 1) {
+  /** Пыль рисует вне деформации тела: она у стола, а не у кости. */
+  function drawDust(context, size, shift, dust) {
+    for (const p of dust) {
+      const k = 1 - p.t / p.life;
+      if (k <= 0) continue;
+      const x = size / 2 + shift + p.x * size * 0.3;
+      const y = size * 0.86 - p.y * size * 0.25;
+      const radius = size * (0.012 + 0.02 * (p.t / p.life));
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.fillStyle = `rgba(${skin.light[0]}, ${skin.light[1]}, ${skin.light[2]}, ${0.4 * k})`;
+      context.fill();
+    }
+  }
+
+  function draw(context, shape, size, ax, ay, az, value, showValue, target, lift = 0, shift = 0, valueAlpha = 1, squash = 0, dust = null) {
     context.clearRect(0, 0, size, size);
 
     const glow = context.createRadialGradient(
@@ -346,6 +361,21 @@
     context.arc(0, 0, shadowRadius, 0, Math.PI * 2);
     context.fill();
     context.restore();
+
+    if (dust && dust.length) drawDust(context, size, shift, dust);
+
+    // Тело кости деформируется: на удар сжимается по вертикали и расплющивается
+    // вбок (squash > 0), при быстром падении вытягивается (squash < 0).
+    let deformed = false;
+    if (Math.abs(squash) > 0.004) {
+      const cx = size / 2 + shift;
+      const cy = size / 2 - lift * size * 0.28;
+      context.save();
+      context.translate(cx, cy);
+      context.scale(1 + squash * 0.65, 1 - squash);
+      context.translate(-cx, -cy);
+      deformed = true;
+    }
 
     const rotated = shape.vertices.map((vertex) => rotate(vertex, ax, ay, az));
     const faces = shape.faces.map((indices, index) => {
@@ -387,6 +417,7 @@
         context.stroke();
       }
     }
+    if (deformed) context.restore();
 
     // Вспышка вокруг кости, пока число проступает: результат «зажигается».
     if (showValue && valueAlpha < 1) {
@@ -421,30 +452,73 @@
   // горизонтальный импульс, скользит по столу по инерции и затихает у центра
   // кадра. Каждый удар подкручивает вращение случайным моментом импульса,
   // а ось кувырка медленно прецессирует, чтобы кость не крутилась
-  // пропеллером вокруг одной оси.
+  // пропеллером вокруг одной оси. Удар виден и слышен: кость сжимается
+  // (squash), из-под неё летит пыль, а садится она с покачиванием, как
+  // настоящая кость, а не как по плавно заданной кривой.
 
   const GRAVITY = 20;
   const RESTITUTION = 0.46;
   const AIR_DRAG = 0.6;
   const TABLE_DRAG = 6;
   const FRICTION = 3.0;
+  const WALL_X = 0.95;
 
   function createThrowState(mini) {
     const side = Math.random() < 0.5 ? -1 : 1;
+    // Ни один бросок не повторяет другой: высота влёта, скорость и вылет
+    // вбок каждый раз свои.
+    const vary = (base) => base * (0.8 + Math.random() * 0.5);
     return {
       ax: 0,
       ay: 0,
       az: 0,
-      height: mini ? 0.35 : 0.9,
-      velocity: mini ? -1.2 : -2.6,
-      x: side * (mini ? 0.3 : 0.8),
-      vx: -side * (mini ? 0.9 : 1.6),
+      height: vary(mini ? 0.35 : 0.9),
+      velocity: -vary(mini ? 1.2 : 2.6),
+      x: side * (mini ? 0.3 : 0.8) * (0.85 + Math.random() * 0.3),
+      vx: -side * vary(mini ? 0.9 : 1.6),
       wx: (Math.random() * 2 - 1) * 26,
       wy: (Math.random() * 2 - 1) * 30,
       wz: (Math.random() * 2 - 1) * 14,
       restAt: 0,
-      targetX: 0
+      targetX: 0,
+      squash: 0,
+      particles: []
     };
+  }
+
+  /** Пыль из-под кости на удар: летит вверх-вбок и осыпается на стол. */
+  function spawnDust(state, impact) {
+    const count = Math.min(8, 3 + Math.floor(impact));
+    for (let i = 0; i < count; i += 1) {
+      state.particles.push({
+        x: (Math.random() * 2 - 1) * 0.1,
+        y: 0.02,
+        vx: (Math.random() * 2 - 1) * 1.5,
+        vy: 0.5 + Math.random() * (0.6 + impact * 0.12),
+        t: 0,
+        life: 0.26 + Math.random() * 0.24
+      });
+    }
+    if (state.particles.length > 40) state.particles.splice(0, state.particles.length - 40);
+  }
+
+  function updateDust(state, dt) {
+    for (let i = state.particles.length - 1; i >= 0; i -= 1) {
+      const p = state.particles[i];
+      p.t += dt;
+      if (p.t >= p.life) {
+        state.particles.splice(i, 1);
+        continue;
+      }
+      p.vy -= 10 * dt;
+      p.y += p.vy * dt;
+      p.x += p.vx * dt;
+      if (p.y <= 0) {
+        p.y = 0;
+        p.vy *= -0.35;
+        p.vx *= 0.7;
+      }
+    }
   }
 
   /** Один подшаг физики фиксированного размера; restAt/targetX в состоянии. */
@@ -480,19 +554,41 @@
     } else if (state.vx !== 0) {
       const drop = FRICTION * step;
       state.vx = Math.abs(state.vx) <= drop ? 0 : state.vx - Math.sign(state.vx) * drop;
+      // Скольжение по поверхности: пока кость едет инерцией, она крутится
+      // вокруг оси, перпендикулярной скорости, как монета на столе, а не
+      // замирает вращением на месте.
+      if (Math.abs(state.vx) > 0.12) {
+        state.wz += (-state.vx * 7 - state.wz) * Math.min(1, 10 * step);
+      }
+    }
+
+    let impact = 0;
+    // У стола есть края: кость, улетевшая за рамку, отбивается назад с
+    // половиной горизонтальной скорости и кувыркается случайным пинок, а не
+    // уносит молча за канвас.
+    if (!state.restAt && Math.abs(state.x) > WALL_X) {
+      state.x = Math.sign(state.x) * WALL_X;
+      if (Math.abs(state.vx) > 0.5) {
+        impact = Math.abs(state.vx) * 0.45;
+        state.vx = -state.vx * 0.5;
+        state.wz += (Math.random() * 2 - 1) * 4;
+        state.wx += (Math.random() * 2 - 1) * 3;
+      }
     }
 
     state.velocity -= GRAVITY * step;
     state.height += state.velocity * step;
     if (state.height <= 0) {
       state.height = 0;
-      const impact = -state.velocity;
-      if (impact > 0.9) {
+      const hit = -state.velocity;
+      if (hit > 0.9) {
         // Удар: стол отбивает кость вверх, гасит горизонталь и случайным
         // моментом импульса подкручивает вращение — каждый отскок
-        // кувыркается по-своему.
-        state.velocity = impact * RESTITUTION;
-        const kick = Math.min(7, impact * 1.6);
+        // кувыркается по-своему. Возвращаем силу удара: по ней кость
+        // сжимается, сыплет пыль и стучит по столу.
+        impact = hit;
+        state.velocity = hit * RESTITUTION;
+        const kick = Math.min(7, hit * 1.6);
         state.wx += (Math.random() * 2 - 1) * kick;
         state.wy += (Math.random() * 2 - 1) * kick;
         state.wz += (Math.random() * 2 - 1) * kick * 0.6;
@@ -506,6 +602,7 @@
         }
       }
     }
+    return impact;
   }
 
   // Кратчайший поворот между углами, чтобы доводка не крутила лишний оборот.
@@ -547,6 +644,9 @@
     const cancel = options.cancel;
     const isAttached = options.isAttached || (() => true);
     const onOver = options.onOver || null;
+    const onImpact = options.onImpact || null;
+    // Задержка старта: ряд костей не кувыркается синхронно.
+    const delay = Number(options.delay) || 0;
     let last = started;
     // Число может прийти сразу с mount (готовый результат) или позже через
     // setValue (ответ сервера).
@@ -557,23 +657,45 @@
     const tick = (now) => {
       if (!isAttached()) return;
       const elapsed = (now - started) / 1000;
-      let remaining = Math.min(0.05, (now - last) / 1000);
+      if (elapsed < delay) {
+        // Кость ждёт у края кадра: рисуем позу влёта, физику не крутим.
+        draw(context, shape, size, 0, 0, 0, pendingValue, false, target,
+          state.height, state.x * size * 0.3, 0);
+        frame = schedule(tick);
+        return;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      let remaining = dt;
       last = now;
+      let hit = 0;
 
       while (remaining > 0) {
         const step = Math.min(remaining, 1 / 120);
         remaining -= step;
-        stepPhysics(state, step, elapsed);
+        hit = Math.max(hit, stepPhysics(state, step, elapsed));
       }
+
+      if (hit > 0) {
+        // Удар: кость сжимается, из-под неё пыль, и звуковой движок
+        // слышит стук по столу.
+        state.squash = Math.min(0.3, hit * 0.05);
+        if (!mini && hit > 1.2) spawnDust(state, hit);
+        if (onImpact) onImpact(Math.min(1, hit / 8));
+      }
+      state.squash *= Math.exp(-13 * dt);
+      if (state.particles.length) updateDust(state, dt);
 
       // Если окно было свёрнуто и кадры не шли, не ждём физику вечно:
       // доводим кость к грани по времени.
       if (!state.restAt && elapsed > restCap) state.restAt = elapsed;
 
-      // Доводка к выигравшей грани идёт как трение: быстро в начале,
-      // плавно в конце.
-      const settle = state.restAt ? Math.min(1, (elapsed - state.restAt) / settleTime) : 0;
-      const eased = 1 - (1 - settle) ** 3;
+      // Посадка с покачиванием: кость не скользит по плавной кривой в
+      // нужную грань, а слегка промахивается и затухающими колебаниями
+      // садится, как настоящая кость на столе.
+      const tau = state.restAt ? Math.max(0, elapsed - state.restAt) : 0;
+      const damp = mini ? 10 : 8;
+      const freq = mini ? 16 : 12;
+      const eased = tau > 0 ? 1 - Math.exp(-damp * tau) * Math.cos(freq * tau) : 0;
       const ax = state.ax + shortest(state.ax, finalX) * eased;
       const ay = state.ay + shortest(state.ay, finalY) * eased;
       const az = state.az + shortest(state.az, finalZ) * eased;
@@ -588,7 +710,13 @@
         : state.restAt && elapsed - state.restAt > settleTime + 0.1;
 
       const showValue = !mini && Boolean(pendingValue) && fade > 0;
-      draw(context, shape, size, ax, ay, az, pendingValue, showValue, target, state.height, state.x * size * 0.3, fade);
+      // При быстром падении кость вытянута вдоль скорости, на ударе — прижата.
+      const falling = !state.restAt && state.height > 0.02 && state.velocity < -3.5;
+      const stretch = falling ? Math.min(0.16, (-state.velocity - 3.5) * 0.02) : 0;
+      const deform = Math.max(-0.2, Math.min(0.35, state.squash - stretch));
+      draw(context, shape, size, ax, ay, az, pendingValue, showValue, target,
+        state.height, state.x * size * 0.3, fade, deform,
+        state.particles.length ? state.particles : null);
 
       if (!over) {
         frame = schedule(tick);
@@ -624,6 +752,8 @@
     finalOrientation,
     draw,
     createThrowState,
+    spawnDust,
+    updateDust,
     stepPhysics,
     createAnimation
   };

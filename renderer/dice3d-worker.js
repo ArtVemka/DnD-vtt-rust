@@ -69,9 +69,12 @@ self.onmessage = (event) => {
       mini: Boolean(data.mini),
       sides: data.sides,
       value: data.value || '',
+      delay: Number(data.delay) || 0,
       started: self.performance.now(),
       schedule,
       cancel,
+      // Стук кости о стол: основной поток слышит его и проигрывает звук.
+      onImpact: (s) => self.postMessage({ type: 'impact', s }),
       // Цикл сам остановился: если результат уже пришёл, инстанс больше не
       // нужен. Если результата ещё нет (сервер молчит), даём ему шесть
       // секунд на опоздание, потом тоже удаляем: кость давно села,

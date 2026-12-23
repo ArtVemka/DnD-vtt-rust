@@ -21,6 +21,8 @@
   const COLORBLIND_KEY = 'dnd-table.a11yColorblind';
   /** Производительность: режим «Офисный ПК» без прозрачности и теней. */
   const PERF_KEY = 'dnd-table.perf';
+  /** Совсем слабые ПК: к режиму «Офисный ПК» добавляются отключённый свет и анимация костей. */
+  const LOW_KEY = 'dnd-table.lowpc';
   /** Разрешённые масштабы: ступени выбраны так, чтобы интерфейс не разъезжался. */
   const SCALES = [0.9, 1, 1.15, 1.3];
   const DEFAULT_THEME = 'standart';
@@ -232,6 +234,10 @@
     return read(PERF_KEY, 'off') === 'on';
   }
 
+  function lowOn() {
+    return read(LOW_KEY, 'off') === 'on';
+  }
+
   /** @param {string} theme @returns {object[]} */
   function accentChoices(theme) {
     const source = THEMES.find((item) => item.id === theme) || THEMES[0];
@@ -294,6 +300,7 @@
     root.dataset.a11yContrast = contrastOn() ? 'on' : 'off';
     root.dataset.a11yColorblind = colorblindOn() ? 'on' : 'off';
     root.dataset.perf = perfOn() ? 'on' : 'off';
+    root.dataset.low = lowOn() ? 'on' : 'off';
     applyAccent(current());
   }
 
@@ -305,7 +312,8 @@
           tone: currentTone(),
           focus: focusOn(),
           motion: motionOn(),
-          perf: perfOn()
+          perf: perfOn(),
+          low: lowOn()
         }
       }));
     } catch {
@@ -375,6 +383,12 @@
     notify();
   }
 
+  function setLow(on) {
+    write(LOW_KEY, on ? 'on' : 'off');
+    applyState();
+    notify();
+  }
+
   /**
    * @param {string} theme
    * @param {string} color пустая строка возвращает цвет темы
@@ -422,6 +436,7 @@
     CONTRAST_KEY,
     COLORBLIND_KEY,
     PERF_KEY,
+    LOW_KEY,
     SCALES,
     DEFAULT_THEME,
     DEFAULT_TONE,
@@ -434,6 +449,7 @@
     contrastOn,
     colorblindOn,
     perfOn,
+    lowOn,
     accentFor,
     accentChoices,
     apply,
@@ -444,6 +460,7 @@
     setContrast,
     setColorblind,
     setPerf,
+    setLow,
     setAccent,
     clearAccent
   };

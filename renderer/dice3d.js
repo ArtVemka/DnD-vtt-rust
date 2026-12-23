@@ -44,7 +44,9 @@
     const dataset = global.document
       && global.document.documentElement
       && global.document.documentElement.dataset;
-    return Boolean(dataset && (dataset.motion === 'off' || dataset.perf === 'on'));
+    return Boolean(dataset && (dataset.motion === 'off'
+      || dataset.perf === 'on'
+      || dataset.low === 'on'));
   }
 
   // --- Общий воркер ---------------------------------------------------------
@@ -53,6 +55,18 @@
   let worker = null;
   let workerBroken = false;
   let nextWorkerId = 1;
+
+  // Стук кости о стол: дроссель, чтобы россыпь костей не превращалась
+  // в пулемёт.
+  let lastHitAt = 0;
+  function hitSound(strength) {
+    const now = global.performance ? global.performance.now() : Date.now();
+    if (now - lastHitAt < 45) return;
+    lastHitAt = now;
+    if (global.DnDSound && global.DnDSound.play) {
+      global.DnDSound.play('diceHit', false, strength);
+    }
+  }
 
   function getWorker() {
     if (workerBroken) return null;
@@ -64,6 +78,10 @@
       worker.onerror = () => {
         workerBroken = true;
         worker = null;
+      };
+      worker.onmessage = (event) => {
+        const data = event.data || {};
+        if (data.type === 'impact') hitSound(data.s);
       };
     } catch {
       workerBroken = true;
@@ -113,7 +131,7 @@
   }
 
   // --- Основной поток (fallback) --------------------------------------------
-  function mountMain(host, sides, value, size, mini) {
+  function mountMain(host, sides, value, size, mini, delay) {
     const ratio = Math.min(DPR_CAP, global.devicePixelRatio || 1);
     const canvas = global.document.createElement('canvas');
     canvas.className = 'dice3d';
@@ -133,6 +151,8 @@
       mini,
       sides,
       value: value || '',
+      delay: delay || 0,
+      onImpact: hitSound,
       started: global.performance.now(),
       schedule: (cb) => global.requestAnimationFrame(cb),
       cancel: (frame) => global.cancelAnimationFrame(frame),
@@ -152,7 +172,7 @@
   }
 
   // --- Worker + OffscreenCanvas ----------------------------------------------
-  function mountWorker(host, sides, value, size, mini) {
+  function mountWorker(host, sides, value, size, mini, delay) {
     const worker = getWorker();
     if (!worker) return null;
     const ratio = Math.min(DPR_CAP, global.devicePixelRatio || 1);
@@ -180,6 +200,7 @@
       mini: Boolean(mini),
       sides: Number(sides) || 20,
       value: value ? String(value) : '',
+      delay: delay || 0,
       ratio,
       skin: currentSkin()
     }, [offscreen]);
@@ -198,6 +219,7 @@
     const opts = options || {};
     const size = Number(opts.size) || 96;
     const mini = Boolean(opts.mini);
+    const delay = Number(opts.delay) || 0;
     if (calmMotion()) {
       return mountStatic(host, sides, value, size, mini);
     }
@@ -207,10 +229,10 @@
       && typeof global.OffscreenCanvas.prototype.transferToImageBitmap === 'function'
       && typeof HTMLCanvasElement !== 'undefined'
       && typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function') {
-      const api = mountWorker(host, sides, value, size, mini);
+      const api = mountWorker(host, sides, value, size, mini, delay);
       if (api) return api;
     }
-    return mountMain(host, sides, value, size, mini);
+    return mountMain(host, sides, value, size, mini, delay);
   }
 
   global.DnDDice3D = {

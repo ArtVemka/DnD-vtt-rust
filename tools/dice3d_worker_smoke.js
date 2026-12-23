@@ -71,6 +71,8 @@ clock += 700;
 sandbox.onmessage({ data: { type: 'value', id: 1, value: '17' } });
 step(300);
 assert(drawn.includes('17'), `число 17 не дорисовано: ${drawn.join(',')}`);
+// Кость стучит по столу: воркер сообщает об ударах основному потоку.
+assert(posted.some((m) => m.type === 'impact' && m.s > 0), 'удары о стол не доложены');
 
 // Сценарий 2: dispose не роняет воркер и гасит цикл.
 sandbox.onmessage({ data: { type: 'dispose', id: 1 } });

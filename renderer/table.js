@@ -1829,6 +1829,7 @@
       const motionCalm = () => (
         document.documentElement.dataset.motion === 'off'
         || document.documentElement.dataset.perf === 'on'
+        || document.documentElement.dataset.low === 'on'
         || window.matchMedia('(prefers-reduced-motion: reduce)').matches
       );
       const stepOsc = (osc, k, zeta, target, force, dt) => {
@@ -7153,7 +7154,13 @@
           die.style.setProperty('--tumble-i', String(index));
           if (window.DnDDice3D) {
             die.classList.add('dice3d-host', 'dice3d-host--mini');
-            window.DnDDice3D.mount(die, sides, '', { size: 30, mini: true });
+            // Разброс старта: россыпь костей влетает по очереди, а не
+            // одним синхронным выстрелом.
+            window.DnDDice3D.mount(die, sides, '', {
+              size: 30,
+              mini: true,
+              delay: index * 0.07 + Math.random() * 0.05
+            });
           } else {
             die.textContent = `d${sides}`;
           }
@@ -7201,19 +7208,31 @@
       this.dice3d = null;
       this.last.hidden = false;
       this.last.classList.remove('is-tumbling', 'is-rolling', 'is-crit', 'is-fumble');
-      this.last.innerHTML = '';
-      this.last.appendChild(el('span', 'dice__last-text', `${roll.playerName} бросил ${this.rollLabel(roll)}:`));
       const known = this.showsResult(roll);
       const values = Array.isArray(roll.values) ? roll.values : [];
       const sides = Number(roll.sides) || null;
       const single = known && values.length === 1 && sides;
+      // Живую кость не трогаем в DOM: отсоединение канваса вместе с его
+      // OffscreenCanvas даёт на пару кадров пустое место в тот момент,
+      // когда проступает число.
+      const host = live && live.host && live.sides === sides && single && window.DnDDice3D
+        ? live.host
+        : null;
+      const text = el('span', 'dice__last-text', `${roll.playerName} бросил ${this.rollLabel(roll)}:`);
+      if (host) {
+        for (const node of [...this.last.children]) {
+          if (node !== host) node.remove();
+        }
+        this.last.insertBefore(text, host);
+      } else {
+        if (live && live.host) live.host.remove();
+        this.last.innerHTML = '';
+        this.last.appendChild(text);
+      }
       if (single && window.DnDDice3D) {
-        if (live && live.sides === sides) {
+        if (host) {
           // Та же самая кость, что уже крутилась: число проступает на ней,
-          // без второго влёта и скачка размера. host обязан вернуться в DOM
-          // до setValue: кость отсоединённой считает свой бросок законченным
-          // и результат молча проглотит.
-          this.last.appendChild(live.host);
+          // без второго влёта и скачка размера.
           live.setValue(String(roll.result));
         } else {
           const value = el('span', `dice__last-value is-die dice__last-value--d${sides} dice3d-host`);

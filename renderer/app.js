@@ -7699,6 +7699,12 @@ let chosenSheetId = null;
       'a11y-perf',
       (on) => window.DnDTheme.setPerf(on)
     ));
+    a11yBox.appendChild(settingsCheck(
+      'Слабый ПК: ещё тише и суше, без свечения карты и анимации костей',
+      window.DnDTheme.lowOn(),
+      'a11y-low',
+      (on) => window.DnDTheme.setLow(on)
+    ));
     // Настройки общие с окном журнала и листа: theme.js там тот же, а значит,
     // масштаб и контраст подхватятся и в них без отдельного кода.
     a11yBox.appendChild(el('div', 'box__note',

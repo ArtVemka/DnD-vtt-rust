@@ -92,4 +92,59 @@ global.DnDDice3D.mount(hostC, 6, '', { size: 96 });
 step(300);
 assert(rafQ.length === 0, `без результата анимация не остановилась: ${rafQ.length} кадров в очереди`);
 
+// Сценарий 4: физика возвращает силу удара и укладывает кость на стол.
+const core = global.DnDDice3DCore;
+const st = core.createThrowState(false);
+let maxHit = 0;
+for (let i = 0; i < 600; i += 1) {
+  maxHit = Math.max(maxHit, core.stepPhysics(st, 1 / 120, i / 120));
+}
+assert(maxHit > 1, `ударов не засчитано: ${maxHit}`);
+assert(st.height === 0 && st.restAt > 0, 'кость не легла на стол');
+core.spawnDust(st, 4);
+assert(st.particles.length > 0, 'пыль на ударе не появилась');
+for (let i = 0; i < 120; i += 1) core.updateDust(st, 1 / 60);
+assert(st.particles.length === 0, `пыль не рассосалась: ${st.particles.length}`);
+
+// Сценарий 5: задержка старта не ломает цикл: кость ждёт и потом бросается.
+const hostD = makeHost();
+const d = global.DnDDice3D.mount(hostD, 20, '20', { size: 96, delay: 0.3 });
+assert(d, 'mount с delay вернул объект');
+step(100);
+clock += 400;
+d.setValue('20');
+step(300);
+assert(drawn(hostD).includes('20'), `число не дорисовано после delay: ${drawn(hostD).join(',')}`);
+
+// Сценарий 6: у стола есть края: кость отбивается от стенки, а не уносит за
+// канвас, и пока скользит по столу, крутится вокруг оси движения.
+const w = core.createThrowState(false);
+w.x = 0.9;
+w.vx = 3;
+w.height = 0.5;
+w.velocity = 1;
+let wallHit = 0;
+let flipped = false;
+let overWall = false;
+for (let i = 0; i < 600; i += 1) {
+  const hit = core.stepPhysics(w, 1 / 120, i / 120);
+  if (hit > 0) {
+    wallHit = hit;
+    if (w.vx < 0) flipped = true;
+  }
+  if (Math.abs(w.x) > 0.95 + 1e-6) overWall = true;
+}
+assert(wallHit > 0, 'удар о стенку не засчитан');
+assert(flipped, 'кость не отбилась от стенки назад');
+assert(!overWall, `кость ушла за стенку: ${w.x}`);
+
+const r = core.createThrowState(false);
+r.height = 0;
+r.velocity = 0;
+r.vx = 1.5;
+r.x = 0;
+r.wz = 0;
+for (let i = 0; i < 12; i += 1) core.stepPhysics(r, 1 / 120, i / 120);
+assert(r.wz < 0, `нет вращения при скольжении: ${r.wz}`);
+
 console.log('dice3d smoke: OK');
