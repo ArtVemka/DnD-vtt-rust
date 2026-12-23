@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use socketioxide::SocketIo;
 use socketioxide::extract::{AckSender, Data, SocketRef};
 
-use super::{require_dm, require_joined};
+use super::{push_undo, require_dm, require_joined};
 use crate::table::Table;
 
 const TOKEN_PALETTE: [&str; 8] = [
@@ -70,27 +70,6 @@ fn group_key(name: &str) -> String {
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase()
-}
-
-fn push_undo(room: &mut RoomState) {
-    let snapshot = json!({
-        "maps": room.maps,
-        "tokens": room.tokens,
-        "initiative": room.initiative,
-        "activeMap": room.active_map,
-        "activeMapId": room.active_map_id,
-        "journal": room.journal,
-        "journalEntries": room.journal_entries,
-        "inventory": room.inventory,
-        "inventoryCoins": room.inventory_coins,
-        "gameTime": room.game_time,
-        "calendarMonths": room.calendar_months,
-        "calendarEvents": room.calendar_events
-    });
-    room.undo_stack.push(snapshot);
-    if room.undo_stack.len() > 20 {
-        room.undo_stack.remove(0);
-    }
 }
 
 fn save_journal_entry(room: &mut RoomState, entry: Value) -> Value {

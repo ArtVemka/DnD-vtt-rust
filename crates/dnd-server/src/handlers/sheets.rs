@@ -18,7 +18,7 @@ use socketioxide::SocketIo;
 use socketioxide::extract::{AckSender, Data, SocketRef};
 use uuid::Uuid;
 
-use super::{broadcast_players, require_dm, require_joined};
+use super::{broadcast_players, push_undo, require_dm, require_joined};
 use crate::auth::sanitize_name;
 use crate::table::Table;
 
@@ -819,27 +819,6 @@ async fn handle_set_avatar(socket: SocketRef, io: SocketIo, table: Arc<Table>, d
 // ---------------------------------------------------------------------------
 // Inventory
 // ---------------------------------------------------------------------------
-
-fn push_undo(room: &mut RoomState) {
-    let snapshot = json!({
-        "maps": room.maps,
-        "tokens": room.tokens,
-        "initiative": room.initiative,
-        "activeMap": room.active_map,
-        "activeMapId": room.active_map_id,
-        "journal": room.journal,
-        "journalEntries": room.journal_entries,
-        "inventory": room.inventory,
-        "inventoryCoins": room.inventory_coins,
-        "gameTime": room.game_time,
-        "calendarMonths": room.calendar_months,
-        "calendarEvents": room.calendar_events
-    });
-    room.undo_stack.push(snapshot);
-    if room.undo_stack.len() > 20 {
-        room.undo_stack.remove(0);
-    }
-}
 
 async fn handle_save_inventory_item(
     socket: SocketRef,

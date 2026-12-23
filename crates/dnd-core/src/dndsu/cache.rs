@@ -7,10 +7,15 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
 
 use super::{Category, DndsuError};
+
+/// Потолок на весь кеш. JSON-карточки мелкие (килобайты), 64 МБ хватает
+/// на полный SRD-бестиарий с homebrew-индексами.
+pub const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone)]
 pub struct DndsuCache {
@@ -63,6 +68,7 @@ impl DndsuCache {
             .map_err(|err| DndsuError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, err)))?;
         fs::write(self.index_path(category, homebrew), raw)
             .map_err(DndsuError::Io)?;
+        self.prune(MAX_CACHE_BYTES)?;
         Ok(())
     }
 
@@ -82,11 +88,86 @@ impl DndsuCache {
         let raw = serde_json::to_string_pretty(card)
             .map_err(|err| DndsuError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, err)))?;
         fs::write(self.card_path(category, id, homebrew), raw).map_err(DndsuError::Io)?;
+        self.prune(MAX_CACHE_BYTES)?;
+        Ok(())
+    }
+
+    /// Удаляет самые старые карточки, пока кеш не влезет в max_bytes.
+    fn prune(&self, max_bytes: u64) -> Result<(), DndsuError> {
+        let mut entries: Vec<(PathBuf, u64, SystemTime)> = Vec::new();
+        let mut total = 0u64;
+        self.collect_dir(&self.root.join("cards"), &mut entries, &mut total)?;
+        if total <= max_bytes {
+            return Ok(());
+        }
+        entries.sort_by_key(|(_, _, time)| *time);
+        for (path, size, _) in entries {
+            if total <= max_bytes {
+                break;
+            }
+            if fs::remove_file(&path).is_ok() {
+                total = total.saturating_sub(size);
+            }
+        }
+        Ok(())
+    }
+
+    fn collect_dir(
+        &self,
+        dir: &Path,
+        entries: &mut Vec<(PathBuf, u64, SystemTime)>,
+        total: &mut u64,
+    ) -> Result<(), DndsuError> {
+        let Ok(read) = fs::read_dir(dir) else {
+            return Ok(());
+        };
+        for entry in read.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                self.collect_dir(&path, entries, total)?;
+            } else if let Ok(meta) = entry.metadata() {
+                *total += meta.len();
+                entries.push((path, meta.len(), meta.modified().unwrap_or(UNIX_EPOCH)));
+            }
+        }
         Ok(())
     }
 
     fn ensure_root(&self) -> Result<(), DndsuError> {
         fs::create_dir_all(&self.root).map_err(DndsuError::Io)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prune_removes_oldest_cards_over_the_cap() {
+        let dir = std::env::temp_dir().join(format!("dndsu-cache-test-{}", uuid::Uuid::new_v4()));
+        let cache = DndsuCache::new(dir.clone());
+        let card = serde_json::json!({ "name": "Гоблин" });
+
+        // Три карточки по ~30 байт; prune с лимитом 40 байт должен
+        // оставить не больше двух самых свежих.
+        for index in 0..3 {
+            cache.save_card(Category::Bestiary, &format!("card{index}"), false, &card).unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        cache.prune(40).unwrap();
+
+        let mut total = 0;
+        let mut remaining = 0;
+        for entry in fs::read_dir(dir.join("cards").join("bestiary")).unwrap() {
+            let meta = entry.unwrap().metadata().unwrap();
+            total += meta.len();
+            remaining += 1;
+        }
+        assert!(remaining <= 2, "осталось {remaining} карточек");
+        assert!(total <= 40);
+        assert!(cache.load_card(Category::Bestiary, "card2", false).is_some());
+
+        fs::remove_dir_all(&dir).ok();
     }
 }

@@ -19,7 +19,7 @@ use serde_json::{Map, Value, json};
 use socketioxide::SocketIo;
 use socketioxide::extract::{AckSender, Data, SocketRef};
 
-use crate::handlers::{now_ms, require_dm, require_joined};
+use crate::handlers::{now_ms, push_undo, require_dm, require_joined};
 use crate::table::Table;
 
 /// `MAP_NAME_MAX` in `server/state.js`.
@@ -1956,27 +1956,6 @@ fn emit_error(socket: &SocketRef, message: &str) {
 }
 
 /// `pushUndo` from `state.js`: everything a map action can move.
-fn push_undo(room: &mut RoomState) {
-    let snapshot = json!({
-        "maps": room.maps.clone(),
-        "tokens": room.tokens.clone(),
-        "initiative": room.initiative.clone(),
-        "activeMap": room.active_map.clone(),
-        "activeMapId": room.active_map_id.clone(),
-        "journal": room.journal.clone(),
-        "journalEntries": room.journal_entries.clone(),
-        "inventory": room.inventory.clone(),
-        "inventoryCoins": room.inventory_coins.clone(),
-        "gameTime": room.game_time.clone(),
-        "calendarMonths": room.calendar_months.clone(),
-        "calendarEvents": room.calendar_events.clone(),
-    });
-    room.undo_stack.push(snapshot);
-    if room.undo_stack.len() > 20 {
-        room.undo_stack.remove(0);
-    }
-}
-
 fn map_items(room: &RoomState, kind: &str) -> Vec<Value> {
     room.maps
         .get(kind)

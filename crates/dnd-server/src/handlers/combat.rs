@@ -20,7 +20,7 @@ use socketioxide::extract::{Data, SocketRef};
 
 use crate::table::{Session, Table};
 
-use super::{require_dm, require_joined};
+use super::{push_undo, require_dm, require_joined};
 
 const HP_NOTICE_DELAY_MS: u64 = 500;
 
@@ -2136,7 +2136,12 @@ async fn handle_initiative_add(socket: SocketRef, io: SocketIo, table: Arc<Table
     };
     let added = {
         let mut room = table.room.lock().unwrap();
-        add_initiative_entry(&mut room, &data)
+        push_undo(&mut room);
+        let added = add_initiative_entry(&mut room, &data);
+        if added.is_none() {
+            room.undo_stack.pop();
+        }
+        added
     };
     if added.is_none() {
         emit_error(&socket, "Такой участник боя уже есть в списке");
@@ -2153,7 +2158,12 @@ async fn handle_initiative_remove(socket: SocketRef, io: SocketIo, table: Arc<Ta
     let entry_id = js_text(data.get("id"));
     let removed = {
         let mut room = table.room.lock().unwrap();
-        remove_initiative_entry(&mut room, &entry_id)
+        push_undo(&mut room);
+        let removed = remove_initiative_entry(&mut room, &entry_id);
+        if !removed {
+            room.undo_stack.pop();
+        }
+        removed
     };
     if !removed {
         emit_error(&socket, "Участник боя не найден");
@@ -2183,6 +2193,7 @@ async fn handle_initiative_roll(socket: SocketRef, io: SocketIo, table: Arc<Tabl
         {
             Err("Список боя пуст")
         } else {
+            push_undo(&mut room);
             let mut disadvantage = HashSet::new();
             if let Some(entries) = room.initiative.get("entries").and_then(Value::as_array) {
                 for entry in entries {
@@ -2309,6 +2320,7 @@ async fn handle_initiative_set_total(
             emit_error(&socket, "Итог должен быть числом");
             return;
         }
+        push_undo(&mut room);
         room.initiative["entries"][index]["total"] = json!(js_round(total) as i64);
     }
     table.mark_dirty();
@@ -2328,7 +2340,9 @@ async fn handle_initiative_turn(socket: SocketRef, io: SocketIo, table: Arc<Tabl
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
+        push_undo(&mut room);
         if !set_initiative_turn(&mut room, &entry_id) {
+            room.undo_stack.pop();
             None
         } else {
             let after = room
@@ -2368,7 +2382,9 @@ async fn handle_initiative_step(socket: SocketRef, io: SocketIo, table: Arc<Tabl
     };
     let ticked = {
         let mut room = table.room.lock().unwrap();
+        push_undo(&mut room);
         if !step_initiative_turn(&mut room, dir) {
+            room.undo_stack.pop();
             None
         } else {
             Some(
@@ -2394,6 +2410,7 @@ async fn handle_initiative_reset(socket: SocketRef, io: SocketIo, table: Arc<Tab
     };
     let combat_update = {
         let mut room = table.room.lock().unwrap();
+        push_undo(&mut room);
         room.initiative = content::empty_initiative();
         reset_movement(&mut room);
         room.pending_reactions.clear();
@@ -2432,6 +2449,7 @@ async fn handle_set_combat_mode(socket: SocketRef, io: SocketIo, table: Arc<Tabl
             return_combat(&socket, &room);
             return;
         }
+        push_undo(&mut room);
         room.combat["enabled"] = json!(enabled);
         room.combat.clone()
     };
@@ -2721,6 +2739,9 @@ pub fn register(socket: &SocketRef, table: Arc<Table>) {
 
     handler!("setTokenHp", handle_set_token_hp);
     handler!("applyTokenDamage", handle_apply_token_damage);
+    // Урон, атаки и отдых сознательно НЕ пишутся в undo-стек: их сопровождают
+    // сообщения чата и броски, которые отменить нельзя, а откат HP запутал бы
+    // игроков. Под undo — только инициатива и режим боя (решения ДМ без побочных эффектов в чате).
     handler!("castAoe", handle_cast_aoe);
     handler!("requestStabilize", handle_request_stabilize);
     handler!("initiativeAdd", handle_initiative_add);

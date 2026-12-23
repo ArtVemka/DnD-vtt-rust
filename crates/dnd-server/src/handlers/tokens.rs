@@ -16,7 +16,7 @@ use socketioxide::SocketIo;
 use socketioxide::extract::{Data, SocketRef};
 
 use crate::auth::sanitize_name;
-use crate::handlers::{broadcast_players, now_ms, require_dm, require_joined};
+use crate::handlers::{broadcast_players, now_ms, push_undo, require_dm, require_joined};
 use crate::table::Table;
 
 const TOKEN_PALETTE: [&str; 8] = [
@@ -109,27 +109,6 @@ async fn emit_token(io: &SocketIo, event: &str, payloads: (Value, Option<Value>)
             .except("dm-sockets")
             .emit(event, &players)
             .await;
-    }
-}
-
-fn push_undo(room: &mut RoomState) {
-    let snapshot = json!({
-        "maps": room.maps,
-        "tokens": room.tokens,
-        "initiative": room.initiative,
-        "activeMap": room.active_map,
-        "activeMapId": room.active_map_id,
-        "journal": room.journal,
-        "journalEntries": room.journal_entries,
-        "inventory": room.inventory,
-        "inventoryCoins": room.inventory_coins,
-        "gameTime": room.game_time,
-        "calendarMonths": room.calendar_months,
-        "calendarEvents": room.calendar_events
-    });
-    room.undo_stack.push(snapshot);
-    if room.undo_stack.len() > 20 {
-        room.undo_stack.remove(0);
     }
 }
 
@@ -1510,11 +1489,15 @@ pub fn register(socket: &SocketRef, table: Arc<Table>) {
                         if x == old_x && y == old_y {
                             return;
                         }
-                        push_undo(&mut room);
+                        let final_move = truthy(data.get("final"));
+                        // Undo пишем только на финальном движении: промежуточные позиции
+                        // перетаскивания забивают стек, и отмена отматывает пиксели.
+                        if final_move {
+                            push_undo(&mut room);
+                        }
                         room.tokens[index]["x"] = json!(x);
                         room.tokens[index]["y"] = json!(y);
 
-                        let final_move = truthy(data.get("final"));
                         let mut meta = json!({ "tokenId": token_id, "x": x, "y": y });
                         if final_move {
                             meta["final"] = json!(true);

@@ -9,7 +9,7 @@
 //! few megabytes, and the desktop calls this outside the socket loop.
 
 use std::fs;
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
@@ -436,7 +436,11 @@ impl CampaignStore {
             .map_err(|error| CampaignError::message(error.to_string()))?;
         let target = dir.join("campaign.json");
         let tmp = dir.join("campaign.json.tmp");
-        fs::write(&tmp, payload)?;
+        // fsync до rename: иначе после сбоя rename может оставить пустой файл.
+        let mut file = fs::File::create(&tmp)?;
+        file.write_all(payload.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
         if target.exists() {
             fs::copy(&target, dir.join("campaign.json.bak"))?;
         }

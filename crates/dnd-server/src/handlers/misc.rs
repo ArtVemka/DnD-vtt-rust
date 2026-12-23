@@ -19,7 +19,7 @@ use socketioxide::SocketIo;
 use socketioxide::extract::{AckSender, Data, SocketRef};
 use uuid::Uuid;
 
-use super::{now_ms, require_dm, require_joined, session_of, viewer_of};
+use super::{now_ms, push_undo, require_dm, require_joined, session_of, viewer_of};
 use crate::table::Table;
 
 static NULL: Value = Value::Null;
@@ -349,27 +349,6 @@ fn tick_conditions_for_hours(tokens: &mut [Value], hours: i64) -> Vec<Value> {
 // ---------------------------------------------------------------------------
 // Undo
 // ---------------------------------------------------------------------------
-
-fn push_undo(room: &mut RoomState) {
-    let snapshot = json!({
-        "maps": room.maps,
-        "tokens": room.tokens,
-        "initiative": room.initiative,
-        "activeMap": room.active_map,
-        "activeMapId": room.active_map_id,
-        "journal": room.journal,
-        "journalEntries": room.journal_entries,
-        "inventory": room.inventory,
-        "inventoryCoins": room.inventory_coins,
-        "gameTime": room.game_time,
-        "calendarMonths": room.calendar_months,
-        "calendarEvents": room.calendar_events
-    });
-    room.undo_stack.push(snapshot);
-    if room.undo_stack.len() > 20 {
-        room.undo_stack.remove(0);
-    }
-}
 
 fn undo_last(room: &mut RoomState) -> bool {
     let Some(data) = room.undo_stack.pop() else {

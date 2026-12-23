@@ -12,13 +12,59 @@ pub mod sheets;
 pub mod tokens;
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-use dnd_core::room::{ROLE_DM, Viewer};
+use dnd_core::room::{ROLE_DM, RoomState, Viewer};
 use serde_json::{Value, json};
 use socketioxide::SocketIo;
 use socketioxide::extract::SocketRef;
 
-use crate::table::{Session, Table};
+use crate::table::{RateWindow, Session, Table};
+
+/// Не больше RATE_LIMIT_PER_SEC событий в секунду на одно соединение.
+/// С запасом над легитимным флудом (перетаскивание фишек ~60/с), но режет
+/// floods на тысячи событий в секунду.
+pub const RATE_LIMIT_PER_SEC: u32 = 120;
+
+/// True, если соединение укладывается в окно. При превышении событие
+/// молча отбрасывается (errorMessage слать нельзя: флудер заставит
+/// сервер слать ответ на каждый пакет). fn pure enough for unit tests.
+fn allow_rate(table: &Table, socket_id: &str) -> bool {
+    let mut map = table.rate.lock().unwrap();
+    let entry = map.entry(socket_id.to_string()).or_insert(RateWindow {
+        count: 0,
+        started: Instant::now(),
+    });
+    if entry.started.elapsed() >= Duration::from_secs(1) {
+        entry.count = 0;
+        entry.started = Instant::now();
+    }
+    entry.count += 1;
+    entry.count <= RATE_LIMIT_PER_SEC
+}
+
+/// Снимок отменяемого состояния перед действием ДМ (стек до 20 кадров).
+/// Единственная копия: её используют maps/tokens/journal/sheets/misc/combat.
+pub(super) fn push_undo(room: &mut RoomState) {
+    let snapshot = json!({
+        "maps": room.maps.clone(),
+        "tokens": room.tokens.clone(),
+        "initiative": room.initiative.clone(),
+        "activeMap": room.active_map.clone(),
+        "activeMapId": room.active_map_id.clone(),
+        "journal": room.journal.clone(),
+        "journalEntries": room.journal_entries.clone(),
+        "inventory": room.inventory.clone(),
+        "inventoryCoins": room.inventory_coins.clone(),
+        "gameTime": room.game_time.clone(),
+        "calendarMonths": room.calendar_months.clone(),
+        "calendarEvents": room.calendar_events.clone(),
+    });
+    room.undo_stack.push(snapshot);
+    if room.undo_stack.len() > 20 {
+        room.undo_stack.remove(0);
+    }
+}
 
 pub fn register(socket: &SocketRef, table: Arc<Table>) {
     combat::register(socket, table.clone());
@@ -42,7 +88,17 @@ pub fn session_of(table: &Table, socket: &SocketRef) -> Option<Session> {
 pub fn require_joined(socket: &SocketRef, table: &Table) -> Option<Session> {
     let session = session_of(table, socket);
     match session {
-        Some(session) if !session.role.is_empty() => Some(session),
+        Some(session) if !session.role.is_empty() => {
+            if !allow_rate(table, &socket.id.to_string()) {
+                tracing::warn!(
+                    "rate limit: соединение {} превысило {} событий/с, событие отброшено",
+                    socket.id,
+                    RATE_LIMIT_PER_SEC
+                );
+                return None;
+            }
+            Some(session)
+        }
         _ => {
             let _ = socket.emit(
                 "errorMessage",
@@ -88,4 +144,26 @@ pub fn error_text(data: &Value, key: &str) -> String {
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dnd_core::room::RoomState;
+
+    #[test]
+    fn rate_limit_drops_events_over_the_window() {
+        let table = Table::new(
+            RoomState::new(json!({ "id": "abcd", "name": "Тест" })),
+            "secret".to_string(),
+            None,
+        );
+        for _ in 0..RATE_LIMIT_PER_SEC {
+            assert!(allow_rate(&table, "sock1"));
+        }
+        // Превышение окна отбрасывается.
+        assert!(!allow_rate(&table, "sock1"));
+        // У каждого соединения своё окно.
+        assert!(allow_rate(&table, "sock2"));
+    }
 }

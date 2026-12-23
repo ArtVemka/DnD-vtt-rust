@@ -136,11 +136,18 @@ pub struct Session {
     pub name: String,
 }
 
+/// Скользящее окно для per-connection rate limiter'а (ключ — id сокета).
+pub struct RateWindow {
+    pub count: u32,
+    pub started: std::time::Instant,
+}
+
 pub struct Table {
     pub room: Mutex<RoomState>,
     pub host_key: String,
     pub store: Option<Arc<CampaignStore>>,
     pub sessions: Mutex<std::collections::HashMap<String, Session>>,
+    pub rate: Mutex<std::collections::HashMap<String, RateWindow>>,
     pub dirty: AtomicBool,
 }
 
@@ -151,6 +158,7 @@ impl Table {
             host_key,
             store,
             sessions: Mutex::new(std::collections::HashMap::new()),
+            rate: Mutex::new(std::collections::HashMap::new()),
             dirty: AtomicBool::new(false),
         })
     }
@@ -196,8 +204,22 @@ impl Table {
             room.campaign["state"] = state;
             room.campaign.clone()
         };
-        store.save(&mut campaign)?;
-        self.room.lock().unwrap().campaign = campaign;
+        store.save(&mut campaign).map_err(|error| {
+            // Запись не случилась: возвращаем флаг, иначе изменения пропадут,
+            // если пользователь больше ничего не изменит до выхода.
+            self.dirty.store(true, Ordering::Relaxed);
+            error
+        })?;
+        {
+            // Из живого campaign не затираем всё: за время записи мету мог
+            // изменить обработчик. Возвращаем только то, что записал save().
+            let mut room = self.room.lock().unwrap();
+            for key in ["updatedAt", "version"] {
+                if let Some(value) = campaign.get(key) {
+                    room.campaign[key] = value.clone();
+                }
+            }
+        }
         Ok(true)
     }
 }
@@ -335,6 +357,7 @@ async fn handle_join_room(
 }
 
 async fn handle_disconnect(socket: SocketRef, io: SocketIo, table: Arc<Table>) {
+    table.rate.lock().unwrap().remove(&socket.id.to_string());
     let session = table
         .sessions
         .lock()
@@ -509,5 +532,31 @@ mod tests {
         assert!(!valid_player_id("abc"));
         assert!(!valid_player_id("плохой"));
         assert!(!valid_player_id(&"a".repeat(65)));
+    }
+
+    #[test]
+    fn save_if_dirty_keeps_dirty_when_save_fails() {
+        let dir = std::env::temp_dir().join(format!("dnd-table-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("campaigns")).unwrap();
+        // Вместо каталога кампании — обычный файл: save() упадёт на create_dir_all.
+        std::fs::write(dir.join("campaigns").join("abcd"), b"not a dir").unwrap();
+        let store = CampaignStore::new(dir.join("campaigns"), None).unwrap();
+        let table = Table::new(
+            RoomState::new(campaign()),
+            "secret".to_string(),
+            Some(Arc::new(store)),
+        );
+        table.mark_dirty();
+
+        assert!(table.save_if_dirty().is_err());
+        // Флаг не должен потеряться: иначе изменения пропадут при закрытии.
+        assert!(table.dirty.load(Ordering::Relaxed));
+
+        // Убрали помеху — сохранение проходит, флаг сбрасывается.
+        std::fs::remove_file(dir.join("campaigns").join("abcd")).unwrap();
+        assert!(table.save_if_dirty().is_ok());
+        assert!(!table.dirty.load(Ordering::Relaxed));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
