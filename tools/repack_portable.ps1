@@ -1,5 +1,5 @@
-$src = 'E:\DnD\dist\DnD-Table-0.2.1-portable'
-$zip = 'E:\DnD\dist\DnD-Table-0.2.1-portable.zip'
+$src = 'E:\DnD\dist\DnD-Table-1.0.0-portable'
+$zip = 'E:\DnD\dist\DnD-Table-1.0.0-portable.zip'
 if (Test-Path $zip) { Remove-Item $zip }
 # data/ (пользовательские кампании) в архив не попасть.
 $items = Get-ChildItem -Path $src | Where-Object { $_.Name -ne 'data' }
