@@ -84,8 +84,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         ticker.tick().await;
         loop {
             ticker.tick().await;
-            if let Err(error) = table.save_if_dirty() {
-                eprintln!("[autosave] {error}");
+            // Запись на диск — тяжёлая: blocking-поток, не async-runtime.
+            let saved = tokio::task::spawn_blocking({
+                let table = table.clone();
+                move || table.save_if_dirty()
+            })
+            .await;
+            match saved {
+                Ok(Ok(_)) => {}
+                Ok(Err(error)) => eprintln!("[autosave] {error}"),
+                Err(error) => eprintln!("[autosave] {error}"),
             }
         }
     });

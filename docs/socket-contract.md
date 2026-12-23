@@ -1,39 +1,50 @@
 # Контракт реального времени: socket.io стол
 
-Источник: `E:\DnD\server\socket.js` (4366 строк), `E:\DnD\server\state.js`.
-Всё, что ниже, снято с кода, а не с интерфейса. Русские строки ошибок — дословно, побайтно, включая `ё`, `«»`, тире и многоточия.
+Источник: Rust-реализация `crates/dnd-server` (`table.rs`, `handlers/*.rs`, `lib.rs`).
+Протокол унаследован от исходной JS-версии (`ArtVemka/dnd-table`), но контракт описывает
+то, что реально делает Rust-сервер. Индекс событий сверен с кодом 23.12 (`grep` по
+`socket.on(` и `handler!(`): 136 входящих событий. Русские строки ошибок — дословно из кода.
+При расхождениях между документом и кодом приоритет за кодом.
 
 ## 0. Транспорт и точка входа
 
-`createTableServer({ room, store, hostKey, preferredPort = 32100, onDirty, onLog })` → `{ port, localUrl, io, httpServer, close() }`.
+`create_app(table, static_dir)` (axum Router) + `create_io(table)` (socketioxide Layer).
 
-- HTTP (Express, `x-powered-by` выключен):
+- HTTP (axum, `origin_guard` + CORS только на `http://tauri.localhost` / `https://tauri.localhost`):
   - `GET /` → `text/plain; charset=utf-8`: `Стол D&D «<название>» работает.\nПодключайтесь через приложение.\n`
   - `GET /api/info` → `{ ok: true, campaign: { id, name }, players: <число записей> }`
-  - `GET /files/:name` → файл из папки кампании, `Access-Control-Allow-Origin: *`. Имя санитизируется стором (basename), выход за папку отбрасывается; нет кампании → 404; битый путь → 400.
-- Socket.IO: `cors.origin = '*'`, `maxHttpBufferSize = 20 * 1024 * 1024`.
-- Слушает только `127.0.0.1`; при занятом порту `findFreePort(preferred + 1)`.
-- `close()`: `io.disconnectSockets(true)`, `io.close()`, страховка 5 с, снимает таймеры hp-уведомлений.
+  - `GET /files/{name}` → файл из папки кампании через `ServeFile` (стрим с диска, Range, ETag),
+    а не целиком в память. Выход за папку отбрасывается; нет файла → 404.
+  - fallback → раздача `static_dir` (renderer/).
+- Origin-guard: запрос с чужим `Origin` получает 403, в том числе на websocket-upgrade.
+- Socket.IO: слушает только `127.0.0.1`; порт `DND_PORT` либо `bind_free_port(32100, …)`
+  из диапазона 32100..32164.
+- Rate limit: не больше `RATE_LIMIT_PER_SEC = 120` событий в секунду на одно соединение
+  (скользящее окно, проверка в `require_joined`). При превышении событие молча отбрасывается
+  и пишется `tracing::warn`; окно чистится в `handle_disconnect`. Ответ флудеру слать нельзя —
+  это усилило бы флуд.
+- Автосохранение: десктоп — раз в `autosave_seconds` (в blocking-потоке через `spawn_blocking`),
+  серверный бинарь — раз в 60 секунд. Запись атомарная: tmp + fsync + rename, копия `.bak`.
 
 ### Комнаты
 
 | Комната | Кто в ней |
 |---|---|
 | `table` | все, кто успешно сделал `joinRoom` |
-| `dm-sockets` | сокеты с `socket.data.role === 'dm'` |
-| `dm` (`DM_PLAYER_ID`) | сокет мастера; комната с именем его playerId |
-| `<playerId>` | все окна одного игрока (мультиокно) |
+| `dm-sockets` | сокеты с ролью ДМ |
+| `<playerId>` | все окна одного игрока (мультиокно); у ДМ это `DM_PLAYER_ID` |
 
-Важно: `io.emit(...)` бьёт по **всем подключённым сокетам**, включая те, что ещё не сделали `joinRoom`. `io.to('table')` — только присоединившиеся. `io.except('dm-sockets')` — все, кроме мастеров, включая не присоединившихся.
+`io.emit(...)` бьёт по **всем подключённым сокетам**, включая тех, кто ещё не сделал `joinRoom`.
+`io.to('table')` — только присоединившиеся. Рассылка всегда после снятия лока с `Mutex<RoomState>`,
+в порядке: сначала `dm-sockets`, потом игроки.
 
 ### Соглашения об ответах
 
-- `ack` необязателен: `const respond = typeof ack === 'function' ? ack : () => {}`. Часть событий его не принимает вовсе.
-- Типовой успех: `{ ok: true, ... }`. Типовой отказ: `{ ok: false, error: '<русский текст>' }`.
-- Отказ по личности: `{ ok: false, code: 'identity-denied', error: '...' }`.
-- Отдельный канал ошибок: `socket.emit('errorMessage', { message })`. Часть обработчиков шлёт **и** ack, **и** `errorMessage`, часть — только одно, часть молча `return`. См. таблицы.
-- `requireJoined`: если `socket.data.role` пуст → `errorMessage` `Сначала подключитесь к столу`, `return false`.
-- `requireDm`: `requireJoined`, затем `role !== 'dm'` → `errorMessage` `Это действие доступно только ДМ`, `return false`.
+- `joinRoom` принимает ack (`AckSender`); остальные обработчики отвечают только рассылками.
+- Отказ обработчика: `errorMessage` `{ message: '<русский текст>' }` отправителю.
+- Отказ по личности при входе: ack `{ ok: false, code: 'identity-denied', error: '...' }`.
+- `require_joined`: сессии нет → `errorMessage` `Сначала подключитесь к столу`, событие отброшено.
+- `require_dm`: `require_joined`, затем роль ≠ ДМ → `errorMessage` `Это действие доступно только ДМ`.
 
 ---
 
@@ -41,22 +52,25 @@
 
 ### 1.1 Подключение
 
-1. Сокет создаётся, `socket.data = { role: null, playerId: null, name: '' }`. Никаких данных до `joinRoom` не отдаётся, но широковещательные `io.emit` до него доходят.
+1. Сокет создаётся, `on_connect` навешивает обработчики домена и `joinRoom`.
 2. Клиент шлёт `joinRoom` c `{ name, hostKey?, playerId?, playerKey? }`.
-3. Имя: `sanitizeName` = `sanitizeText(raw, 40)` + схлопывание `\s+` в пробел + `trim`. Пустое → отказ.
-4. Роль:
-   - **dm**: `isLoopbackAddress(socket.handshake.address) && safeEqual(data.hostKey, hostKey)`. `safeEqual` — `crypto.timingSafeEqual`, длины должны совпасть и быть > 0.
-   - иначе **player**.
-5. DM: `room.addDm(name)` (запись `dm` одна на стол), `players.get('dm').sockets.add(id)`, `online = true`, `socket.join('dm')`.
-6. Игрок:
-   - `requested === 'dm'` → `identity-denied`, `Это код мастера. Войдём заново под своим кодом.`, выхода нет.
-   - `playerId` валиден по `/^[A-Za-z0-9_-]{4,64}$/`. Невалидный → выдаётся `p-<uuid>`.
-   - существующий игрок с `playerKey`: ключ обязан совпасть (`identity-denied`, `Игрок с таким кодом уже за столом. Войдём заново под новым кодом.`).
-   - существующий без ключа, но `online` → тот же отказ.
-   - иначе `playerId = wanted || p-<uuid>`, новый `playerKey = 32 hex` (24 случайных байта).
-   - `room.addPlayer(playerId, name, playerKey)`: при первом появлении создаётся пустой лист (`createEmptySheet(name)`), при возврате обновляется имя, а ключ закрепляется, если его не было.
-7. Сокет входит в `table`, при DM ещё в `dm-sockets`, игрок — в комнату своего `playerId`.
-8. `socket.emit('joined', { you: { playerId, name, role, playerKey }, state: room.snapshotFor({ playerId, role }) })`, затем `ack({ ok: true, you })` (без `state`), `markDirty()`, `broadcastPlayers()`, строка в лог.
+3. `resolve_join` (чистая функция, под локаком комнаты):
+   - имя через `sanitize_name`; пустое → `EmptyName`.
+   - **dm**: `safe_equal(hostKey, host_key)` — константное сравнение. Условие loopback убрано:
+     игроки приходят через iroh-туннель в тот же порт, так что ключ решает всё.
+   - иначе **player**:
+     - `playerId == DM_PLAYER_ID` → `identity-denied` `Это код мастера. Войдём заново под своим кодом.`
+     - `playerId` валиден по `[A-Za-z0-9_-]{4,64}`, иначе игнорируется.
+     - существующий игрок с ключом: ключ обязан совпасть (`safe_equal`), иначе `identity-denied`
+       `Игрок с таким кодом уже за столом. Войдём заново под новым кодом.`
+     - существующий без ключа, но `online` → тот же отказ.
+     - иначе `playerId = wanted || p-<uuid>`, новый `playerKey` (случайный hex).
+4. `add_dm`/`add_player` (при первом появлении игрока создаётся пустой лист), сокет привязывается
+   к сессии, клиент входит в `table`, при ДМ ещё в `dm-sockets`, и в комнату своего `playerId`.
+5. `socket.emit('joined', { you: { playerId, name, role, playerKey }, state: snapshot_for(viewer) })`,
+   затем ack `{ ok: true, you }`, `mark_dirty()`, `broadcast_players`.
+6. Отказ `EmptyName`: ack `{ ok: false, error: 'Имя не может быть пустым' }` **и** `errorMessage`.
+7. `disconnect`: окно rate limiter'а удаляется, сессия снимается, список участников пересылается.
 
 ### 1.2 Роли и права
 
@@ -128,6 +142,10 @@
 - `→ev` — событие, `{...}` — его payload.
 
 Колонка «Кто»: `dm`, `player`, `joined` (любая роль), `any` (без проверки).
+
+Права доступа сверены с Rust-кодом 23.12 (`.memory/contract_events.tsv`): из 136 входящих
+событий 110 за `require_dm`, 24 за `require_joined`, `joinRoom`/`ping` — без проверки.
+Таблицы ниже описывают протокол; если поле или поведение разошлись с кодом, верьте коду.
 
 В текстах ошибок `<...>` — подстановка из кода (`<имя>`, `<N>`, `<состояние>`); всё остальное, включая `«»`, `ё` и тире, — дословно.
 
@@ -537,9 +555,11 @@ onLog(...)
 
 ---
 
-## 7. Где JS неоднозначен или сломан (не переносить вслепую)
+## 7. Историческая справка: неоднозначности исходной JS-версии
 
-Порядок: сначала то, что ломает данные или доступ, потом неоднозначности контракта.
+Список снят с JS-реализации (`ArtVemka/dnd-table`) во время порта. Rust-порт закрывает
+большинство пунктов (undo-стек через единый `push_undo`, атомарная запись, лимиты, origin-guard,
+rate limit), но документ сохранён как память о том, что не надо было повторять.
 
 1. **`journalImage` не ждёт сохранения файла.** `const saved = store.saveImage(...)` без `await`, дальше `/files/${saved}` → `"/files/[object Promise]"`. Запись журнала получает нерабочую ссылку. В порте — сохранять с ожиданием и проверять ошибку (сейчас `try/catch` отсутствует вовсе, rejection уйдёт в unhandled).
 2. **Повторный `joinRoom` на том же сокете не запрещён.** Если клиент вызовет `joinRoom` второй раз с другим `playerId`, сокет останется в старой комнате игрока и получит чужие приватные события, а в `players[старый].sockets` останется мёртвый id → игрок навсегда `online`. Порт: либо отклонять второй join, либо сначала делать detach.
@@ -582,3 +602,186 @@ onLog(...)
 39. **`setGameTime` не рассылает `calendarEventsUpdated`,** хотя `gameTime` и календарь в UI связаны; клиент пересчитывает сам.
 40. **Дублирующиеся строки ошибок встречаются в разных доменах** (`Карта не найдена`, `Фишка не найдена`, `Игрок не найден`, `Только ДМ` vs `Это действие доступно только ДМ`). При порте не унифицировать: клиент может сравнивать текст.
 41. **`createToken`, `createTokenFromAdventureActor` и `moveTokenToActiveMap` не рассылают `playersUpdate`,** хотя `createTokenFromSheet`, `assignTokenToPlayer`, `deleteToken` и `moveAllTokensToActiveMap` — рассылают. У мастера отметка «фишка игрока уже выведена» (поле `tokenId` в `playerList`) обновляется не сразу, а после любого следующего события, которое её пересобирает. В порте решить: `playersUpdate` после любого изменения привязки фишки к игроку.
+
+---
+
+## 8. Индекс входящих событий (сверено с кодом 23.12)
+
+Модуль `crates/dnd-server/src/handlers/<файл>`; «Доступ» — какой guard требует обработчик.
+
+### combat.rs (16)
+
+| Событие | Доступ |
+|---|---|
+| `applyTokenDamage` | ДМ |
+| `attackToken` | joined |
+| `awardXp` | ДМ |
+| `castAoe` | ДМ |
+| `initiativeAdd` | ДМ |
+| `initiativeRemove` | ДМ |
+| `initiativeReset` | ДМ |
+| `initiativeRoll` | ДМ |
+| `initiativeSetTotal` | ДМ |
+| `initiativeStep` | ДМ |
+| `initiativeTurn` | ДМ |
+| `monsterAttack` | ДМ |
+| `partyLongRest` | ДМ |
+| `requestStabilize` | ДМ |
+| `setCombatMode` | ДМ |
+| `setTokenHp` | ДМ |
+
+### dndsu.rs (6)
+
+| Событие | Доступ |
+|---|---|
+| `dndsu_add_to_bestiary` | ДМ |
+| `dndsu_get_item` | joined |
+| `dndsu_get_monster` | joined |
+| `dndsu_import_monster_to_scene` | ДМ |
+| `dndsu_refresh_index` | joined |
+| `dndsu_search` | joined |
+
+### journal.rs (14)
+
+| Событие | Доступ |
+|---|---|
+| `addAdventureNote` | ДМ |
+| `createTokenFromAdventureActor` | ДМ |
+| `deleteAdventureActor` | ДМ |
+| `deleteAdventureSpell` | ДМ |
+| `deleteJournalEntry` | ДМ |
+| `importSrd` | ДМ |
+| `journalImage` | ДМ |
+| `journalRequest` | joined |
+| `saveJournal` | ДМ |
+| `saveJournalEntry` | ДМ |
+| `sessionLogExport` | ДМ |
+| `setAdventureActorFavorite` | ДМ |
+| `setAdventureGroupImage` | ДМ |
+| `setAdventureGroupStatblock` | ДМ |
+
+### maps.rs (32)
+
+| Событие | Доступ |
+|---|---|
+| `addMapLight` | ДМ |
+| `addMapTemplate` | ДМ |
+| `addMapWall` | ДМ |
+| `clearMapSurface` | ДМ |
+| `clearMapTemplates` | ДМ |
+| `clearMapWalls` | ДМ |
+| `deleteMap` | ДМ |
+| `deleteMapLight` | ДМ |
+| `deleteMapPin` | ДМ |
+| `deleteMapTemplate` | ДМ |
+| `deleteMapWall` | ДМ |
+| `deleteScene` | ДМ |
+| `duplicateScene` | ДМ |
+| `loadScene` | ДМ |
+| `mapPing` | joined |
+| `openMapFog` | ДМ |
+| `paintMapSurface` | ДМ |
+| `renameScene` | ДМ |
+| `saveScene` | ДМ |
+| `selectMap` | ДМ |
+| `setActiveMap` | ДМ |
+| `setGrid` | ДМ |
+| `setMapAudio` | ДМ |
+| `setMapAutoLight` | ДМ |
+| `setMapDarkness` | ДМ |
+| `setMapFog` | ДМ |
+| `setMapFogFollow` | ДМ |
+| `setMapLight` | ДМ |
+| `setMapPin` | ДМ |
+| `setMapVision` | ДМ |
+| `setMapWallDoor` | ДМ |
+| `uploadMap` | ДМ |
+
+### misc.rs (27)
+
+| Событие | Доступ |
+|---|---|
+| `addCalendarEvent` | ДМ |
+| `chatImage` | ДМ |
+| `chatMessage` | joined |
+| `clearChat` | ДМ |
+| `deleteCalendarEvent` | ДМ |
+| `deleteChatMessage` | ДМ |
+| `deleteSound` | ДМ |
+| `editChatMessage` | ДМ |
+| `playSound` | joined |
+| `reactionPrompt` | ДМ |
+| `reactionResolved` | joined |
+| `rollDice` | joined |
+| `rollRequest` | ДМ |
+| `rollRequestClear` | ДМ |
+| `rollTable` | ДМ |
+| `setCalendarMonths` | ДМ |
+| `setGameTime` | ДМ |
+| `setPartyNotes` | joined |
+| `setShowcase` | ДМ |
+| `showcaseSeen` | joined |
+| `startVote` | ДМ |
+| `timerStart` | ДМ |
+| `timerStop` | ДМ |
+| `undoDmAction` | ДМ |
+| `uploadSound` | ДМ |
+| `voteCast` | joined |
+| `voteClosed` | ДМ |
+
+### sheets.rs (12)
+
+| Событие | Доступ |
+|---|---|
+| `castSpell` | joined |
+| `deleteInventoryItem` | ДМ |
+| `giveInventoryCoins` | ДМ |
+| `requestCharacterSheet` | joined |
+| `resetDeathSaves` | joined |
+| `rollDeathSave` | joined |
+| `saveCharacterSheet` | joined |
+| `saveInventoryItem` | ДМ |
+| `setAvatar` | joined |
+| `setInventoryCoins` | ДМ |
+| `setPlayerName` | joined |
+| `splitInventoryCoins` | ДМ |
+
+### table.rs (2)
+
+| Событие | Доступ |
+|---|---|
+| `joinRoom` | вход |
+| `ping` | any |
+
+### tokens.rs (27)
+
+| Событие | Доступ |
+|---|---|
+| `assignTokenToPlayer` | ДМ |
+| `createToken` | ДМ |
+| `createTokenFromSheet` | ДМ |
+| `deleteToken` | ДМ |
+| `moveAllTokensToActiveMap` | ДМ |
+| `moveToken` | joined |
+| `moveTokenToActiveMap` | ДМ |
+| `renameToken` | ДМ |
+| `setAllTokensHidden` | ДМ |
+| `setDmNote` | ДМ |
+| `setTokenArmorClass` | ДМ |
+| `setTokenAttackBonus` | ДМ |
+| `setTokenAura` | ДМ |
+| `setTokenConcentration` | ДМ |
+| `setTokenConditions` | ДМ |
+| `setTokenDefenses` | ДМ |
+| `setTokenEmote` | joined |
+| `setTokenGroupImage` | ДМ |
+| `setTokenHidden` | ДМ |
+| `setTokenImage` | joined |
+| `setTokenLabelsHidden` | ДМ |
+| `setTokenLight` | ДМ |
+| `setTokenNameHidden` | ДМ |
+| `setTokenSide` | ДМ |
+| `setTokenSize` | ДМ |
+| `setTokenVision` | ДМ |
+| `tokensBatch` | ДМ |
+

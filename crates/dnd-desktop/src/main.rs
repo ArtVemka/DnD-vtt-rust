@@ -149,15 +149,29 @@ fn spawn_autosave(
                     elapsed += 1;
                     if elapsed >= seconds.load(Ordering::Relaxed).clamp(5, 3600) {
                         elapsed = 0;
-                        match table.save_if_dirty() {
-                            Ok(true) => {
+                        // Сериализация и запись на диск — тяжёлые: уводим в
+                        // blocking-поток, чтобы не держать async-runtime.
+                        let saved = tokio::task::spawn_blocking({
+                            let table = table.clone();
+                            move || table.save_if_dirty()
+                        })
+                        .await;
+                        match saved {
+                            Ok(Ok(true)) => {
                                 let campaign = table.room.lock().unwrap().campaign.clone();
                                 let _ = app.emit(
                                     "campaign-saved",
                                     json!({ "meta": meta(&campaign), "reason": "auto" }),
                                 );
                             }
-                            Ok(false) => {}
+                            Ok(Ok(false)) => {}
+                            Ok(Err(error)) => {
+                                eprintln!("[autosave] {error}");
+                                let _ = app.emit(
+                                    "campaign-error",
+                                    json!({ "message": error.to_string() }),
+                                );
+                            }
                             Err(error) => {
                                 eprintln!("[autosave] {error}");
                                 let _ = app.emit(
