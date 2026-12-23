@@ -162,6 +162,7 @@
 
 .dndsu-card__title {
   margin: 0;
+  font-family: var(--font-title);
   font-size: 17px;
 }
 

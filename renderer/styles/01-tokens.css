@@ -366,15 +366,14 @@
   --radius-sm: 4px;
   --shadow: 0 10px 30px var(--shadow-press);
   /* Функциональный интерфейс: чистый гротеск, системный стек, чтобы
-     кнопки и текст читались быстро. Атмосфера остаётся за Cinzel в
-     заголовках и за материалами панелей. */
-  --font: "Segoe UI", Roboto, Inter, system-ui, "Helvetica Neue", Arial, sans-serif;
-  /* Заголовочный шрифт: Cinzel для латиницы и цифр, Cormorant для кириллицы.
-     Cinzel не содержит русских букв, поэтому стек сознательно составной. */
-  --font-title: "Cinzel", "Cormorant", Constantia, "Palatino Linotype", Georgia, serif;
+     кнопки и текст читались быстро. Атмосфера остаётся за Cormorant SC
+     в заголовках и за материалами панелей. */
+  --font: var(--font-ui);
+  /* Заголовочный шрифт: Cormorant SC, кириллица и латиница в одном лице. */
+  --font-title: "Cormorant SC", "Cormorant", Constantia, "Palatino Linotype", Georgia, serif;
   /* Числа: та же антиква, но цифры в ней старшего покроя — кубик и
      характеристика выглядят как вписанные в лист от руки. */
-  --font-num: "Cinzel", "Cormorant", Constantia, Georgia, serif;
+  --font-num: "Cormorant SC", "Cormorant", Constantia, Georgia, serif;
   /* Рукописный шрифт для дневника бросков: только в атмосферном режиме. */
   --font-hand: "Marck Script", "Cormorant", cursive;
   /* Декоративный шрифт для коротких латинских надписей: монограмма D&D и
@@ -434,13 +433,12 @@
   --title-glow: none;
   --title-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
   /* Функциональный интерфейс: чистый гротеск, системный стек. */
-  --font: "Segoe UI", Roboto, Inter, system-ui, "Helvetica Neue", Arial, sans-serif;
-  /* Заголовочный шрифт: Cinzel для латиницы и цифр, Cormorant для кириллицы.
-     Cinzel не содержит русских букв, поэтому стек сознательно составной. */
-  --font-title: "Cinzel", "Cormorant", Constantia, "Palatino Linotype", Georgia, serif;
+  --font: var(--font-ui);
+  /* Заголовочный шрифт: Cormorant SC, кириллица и латиница в одном лице. */
+  --font-title: "Cormorant SC", "Cormorant", Constantia, "Palatino Linotype", Georgia, serif;
   /* Числа: та же антиква, но цифры в ней старшего покроя — кубик и
      характеристика выглядят как вписанные в лист от руки. */
-  --font-num: "Cinzel", "Cormorant", Constantia, Georgia, serif;
+  --font-num: "Cormorant SC", "Cormorant", Constantia, Georgia, serif;
   /* Рукописный шрифт для дневника бросков: только в атмосферном режиме. */
   --font-hand: "Marck Script", "Cormorant", cursive;
   /* Декоративный шрифт для коротких латинских надписей: монограмма D&D и
@@ -550,8 +548,8 @@
   --title-glow: none;
   --title-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
   --font: "Lora", Constantia, Georgia, serif;
-  --font-title: "Cormorant", "Cinzel", Constantia, Georgia, serif;
-  --font-num: "Cormorant", "Lora", Constantia, Georgia, serif;
+  --font-title: "Cormorant SC", "Cormorant", Constantia, Georgia, serif;
+  --font-num: "Cormorant SC", "Cormorant", Constantia, Georgia, serif;
   --font-hand: "Marck Script", "Cormorant", cursive;
   --title-weight: 700;
   --title-tracking: 0.06em;
@@ -593,7 +591,7 @@ h3 {
 }
 
 code {
-  font-family: Consolas, "Courier New", monospace;
+  font-family: var(--font-mono);
   background: var(--surface-3);
   padding: 1px 6px;
   border-radius: 5px;

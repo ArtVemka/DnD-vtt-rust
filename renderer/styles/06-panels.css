@@ -109,6 +109,7 @@
 
 .token__hp-value {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 10px;
   color: var(--muted);
   letter-spacing: 0.01em;
@@ -773,6 +774,7 @@
   width: 100%;
   text-align: center;
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
 }
 
 .token-form__size {
@@ -819,6 +821,7 @@
   width: 48px;
   padding: 2px 4px;
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   text-align: center;
   background: transparent;
@@ -829,6 +832,7 @@
 
 .token-hp__btn {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   padding: 2px 5px;
 }
@@ -1377,6 +1381,7 @@
   flex: none;
   text-align: center;
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
 }
 
 .initiative__status {
@@ -1442,6 +1447,7 @@
 
 .initiative__index {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
   color: var(--muted);
   min-width: 16px;
@@ -1472,6 +1478,7 @@
   flex-wrap: wrap;
   gap: 6px;
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 10.5px;
   color: var(--muted);
 }
@@ -1492,6 +1499,7 @@
 
 .initiative__total {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 17px;
   font-weight: 700;
   color: var(--gold);
@@ -1501,6 +1509,7 @@
 
 .initiative__modifier {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--muted);
   min-width: 26px;
@@ -1962,7 +1971,7 @@ button.inventory-row:hover {
 }
 
 .reaction-banner__title {
-  font-family: var(--font-title);
+  font-family: var(--font-ui);
   font-size: 14px;
   color: var(--danger-text);
 }
@@ -2054,6 +2063,7 @@ button.inventory-row:hover {
 
 .dm-roll__result {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 28px;
   line-height: 1;
   color: var(--gold);
@@ -2061,6 +2071,7 @@ button.inventory-row:hover {
 
 .dm-roll__formula {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--muted);
 }
@@ -2183,6 +2194,7 @@ button.inventory-row:hover {
   background: var(--surface-3);
   color: var(--text);
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 

@@ -410,6 +410,7 @@ body {
 .dice__row-die,
 .dice__row-result {
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   color: var(--mat-paper-ink);
 }
 

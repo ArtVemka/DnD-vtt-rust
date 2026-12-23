@@ -492,6 +492,7 @@
   border: 1px solid var(--accent-border, var(--border-strong));
   color: var(--text);
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   white-space: nowrap;
   line-height: 1.4;

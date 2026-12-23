@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
+const coreSrc = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'dice3d-core.js'), 'utf8');
 const src = fs.readFileSync(path.join(__dirname, '..', 'renderer', 'dice3d.js'), 'utf8');
 
 let clock = 0;
@@ -56,6 +57,7 @@ global.requestAnimationFrame = (cb) => { rafQ.push(cb); return rafQ.length; };
 global.cancelAnimationFrame = () => { rafQ = []; };
 global.document = { createElement: () => makeCanvas() };
 
+eval(coreSrc);
 eval(src);
 
 function step(frames, ms = 16) {

@@ -576,7 +576,7 @@
    можно было выделить и скопировать мышью, а не только кликом. */
 .addr__url--ticket {
   cursor: copy;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10.5px;
   line-height: 1.45;
   word-break: break-all;
@@ -699,7 +699,7 @@
 }
 
 .settings__value--path {
-  font-family: Consolas, "Courier New", monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   color: var(--text-dim);
 }
@@ -759,6 +759,7 @@
 .settings__textarea.settings__textarea--months {
   min-height: 110px;
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ------------------------------------------- Лист в отдельном окне */
@@ -1002,6 +1003,7 @@
 .adv-stat {
   margin-top: 4px;
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   color: var(--gold);
 }
@@ -1278,6 +1280,7 @@
   min-width: 44px;
   color: var(--text-dim);
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   text-align: center;
 }
@@ -1370,6 +1373,7 @@
 .bestiary-stat__value {
   color: var(--text);
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 12.5px;
 }
 
@@ -1399,6 +1403,7 @@
 .bestiary-ability__value {
   color: var(--text);
   font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 

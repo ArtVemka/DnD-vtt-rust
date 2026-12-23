@@ -58,7 +58,7 @@ html[data-tone='light'] #screen-home .home__logo {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 6px 18px var(--shadow-press);
-  font-family: var(--font-title);
+  font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.06em;
