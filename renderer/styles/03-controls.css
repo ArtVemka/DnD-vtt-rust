@@ -31,11 +31,12 @@
 
 /* Отклик на нажатие: кнопка проседает, клик ощущается физически. */
 .btn:active:not(:disabled) {
-  transform: scale(0.96);
+  background: var(--panel-2);
+  transform: none;
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -112,14 +113,24 @@
 .textarea,
 .select {
   width: 100%;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-deep) 86%, #000), var(--bg-deep));
+  background: var(--bg-deep);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--text);
-  padding: 8px 10px;
+  padding: 9px 12px;
   font: inherit;
   font-size: 13.5px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 -1px 0 var(--hairline);
+}
+
+.input,
+.select {
+  height: 40px;
+}
+
+.textarea {
+  height: auto;
+  min-height: 40px;
+  resize: vertical;
 }
 
 .field__input:focus,
@@ -128,7 +139,7 @@
 .select:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--accent-soft);
+  box-shadow: var(--focus-shadow);
 }
 
 .field__input:disabled,

@@ -442,8 +442,8 @@
 
 .toasts {
   position: fixed;
-  right: 18px;
-  bottom: 18px;
+  right: 12px;
+  top: 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -503,13 +503,13 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-3);
+  background: var(--line-strong);
   border-radius: 6px;
   border: 2px solid var(--surface);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border-strong);
+  background: var(--text-dim);
 }
 
 /* ------------------------------------------------------- Узкие окна */
@@ -611,7 +611,7 @@
 /* ------------------------------------------------------- Настройки */
 
 .modal--settings {
-  max-width: 760px;
+  max-width: min(920px, 92vw);
   /* Высота не зависит от выбранной вкладки, иначе окно прыгает по экрану. */
   height: min(86vh, 760px);
   overflow: hidden;

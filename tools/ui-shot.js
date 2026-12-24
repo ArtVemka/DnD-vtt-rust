@@ -120,7 +120,7 @@ async function evaluate(client, expression) {
     // Give socket join, panels and fonts a moment to settle.
     await sleep(2500);
     const scene = process.env.DND_UI_SCENE || 'table';
-    const actionErrors = await evaluate(client, `(() => {
+    const actionErrors = await evaluate(client, `(async () => {
       const errors = [];
       try {
         document.querySelectorAll('.col--left > .panel').forEach((panel) => panel.classList.remove('is-collapsed'));
@@ -130,10 +130,25 @@ async function evaluate(client, expression) {
           const tab = document.querySelector('#tabbtn-dice');
           if (tab) tab.click();
           const dieSide = '${process.env.DND_UI_DIE || 'd20'}'.toLowerCase();
-          const button = [...document.querySelectorAll('.dice__quick-btn')]
-            .find((item) => item.textContent.trim().toLowerCase() === dieSide);
+          // Кнопки появляются не сразу: опрашиваем DOM, пока панель не построится.
+          // Главная грань подписана числом («20»), остальные — «d6», поэтому
+          // сверяемся по title, а не по тексту.
+          const sides = dieSide.replace(/^d/i, '');
+          const find = () => [...document.querySelectorAll('.dice__quick-btn')]
+            .find((item) => item.title === 'Бросить d' + sides);
+          let button = find();
+          for (let attempt = 0; attempt < 40 && !button; attempt += 1) {
+            await new Promise((resolve) => setTimeout(resolve, 100));
+            button = find();
+          }
           if (button) button.click();
           else errors.push('dice: no ' + dieSide + ' button');
+        } else if ('${scene}' === 'chat') {
+          const tab = document.querySelector('#tabbtn-chat');
+          if (tab) tab.click();
+        } else if ('${scene}' === 'initiative') {
+          const tab = document.querySelector('#tabbtn-initiative');
+          if (tab) tab.click();
         } else if ('${scene}' === 'clean') {
           /* Чистый стол: ничего не кликаем, только скриншот раскладки. */
         } else {
@@ -154,6 +169,16 @@ async function evaluate(client, expression) {
     const wait = Number(process.env.DND_UI_WAIT || 0);
     await sleep(wait > 0 ? wait : (scene === 'dice' ? 2600 : 700));
 
+    if (process.env.DND_UI_EVAL) {
+      const extra = await evaluate(client, `(async () => {
+        try {
+          return JSON.stringify(await (${process.env.DND_UI_EVAL})());
+        } catch (error) {
+          return 'eval error: ' + error.message;
+        }
+      })()`);
+      console.log('eval:', extra);
+    }
     if (process.env.DND_UI_PROBE) {
       const info = await evaluate(client, `(async () => {
         const t = document.querySelector('.col--left .panel__title');

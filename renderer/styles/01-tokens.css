@@ -747,3 +747,10 @@ body::after {
   background: var(--grain);
   opacity: 0.05;
 }
+
+/* Тонкий скроллбар везде (§4.8): тонкий в Firefox, 10px и ползунок
+   --line-strong рисует псевдоэлемент в 07-sheet.css. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}

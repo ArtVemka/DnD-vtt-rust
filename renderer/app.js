@@ -158,9 +158,9 @@ let chosenSheetId = null;
   function toast(message, kind = 'info', timeout = 4200) {
     const root = $('#toasts');
     if (!root) return;
-    // Больше четырёх плашек одновременно закрывали бы стол; старые уходят
+    // Больше трёх плашек одновременно закрывали бы стол; старые уходят
     // раньше своего срока, но остаются в истории чата, если это важно.
-    while (root.children.length >= 4) root.firstElementChild.remove();
+    while (root.children.length >= 3) root.firstElementChild.remove();
     const node = el('div', `toast toast--${kind}`, message);
     root.appendChild(node);
     setTimeout(() => {
@@ -168,6 +168,63 @@ let chosenSheetId = null;
       setTimeout(() => node.remove(), 300);
     }, timeout);
   }
+
+  /* ---------------------------------------------------------------- Тултипы */
+
+  // Единый делегат по [title]: нативная подсказка гасится (текст уходит
+  // в data-tip), наша появляется через 400 мс и уходит по Esc или когда
+  // указатель покидает элемент. Делегат переживает динамические кнопки.
+  const tipEl = document.createElement('div');
+  tipEl.className = 'ui-tip';
+  tipEl.hidden = true;
+  document.body.appendChild(tipEl);
+
+  let tipTarget = null;
+  let tipTimer = 0;
+
+  function tipShow(target) {
+    const text = target.dataset.tip;
+    if (!text) return;
+    tipEl.textContent = text;
+    tipEl.hidden = false;
+    const rect = target.getBoundingClientRect();
+    const tipRect = tipEl.getBoundingClientRect();
+    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tipRect.width - 8));
+    let top = rect.top - tipRect.height - 8;
+    if (top < 8) top = rect.bottom + 8;
+    tipEl.style.left = `${Math.round(left)}px`;
+    tipEl.style.top = `${Math.round(top)}px`;
+  }
+
+  function tipHide() {
+    clearTimeout(tipTimer);
+    tipEl.hidden = true;
+    if (tipTarget && tipTarget.dataset.tip) {
+      tipTarget.title = tipTarget.dataset.tip;
+      delete tipTarget.dataset.tip;
+    }
+    tipTarget = null;
+  }
+
+  document.addEventListener('pointerover', (event) => {
+    const target = event.target.closest ? event.target.closest('[title]') : null;
+    if (target === tipTarget) return;
+    tipHide();
+    if (!target || !target.title) return;
+    tipTarget = target;
+    target.dataset.tip = target.title;
+    target.title = '';
+    tipTimer = setTimeout(() => tipShow(target), 400);
+  });
+
+  document.addEventListener('pointerout', (event) => {
+    if (tipTarget && !tipTarget.contains(event.relatedTarget)) tipHide();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') tipHide();
+  });
 
   // Закрытие оверлея с анимацией: класс is-closing проигрывает уход, и лишь
   // потом оверлей убирается из DOM. При выключенной анимации удаляем сразу.
@@ -2192,6 +2249,7 @@ let chosenSheetId = null;
         // Запрос поиска живёт в контроллере, а не в панели: снимок стола
         // приходит по переподключению, и подсветка должна восстановиться.
         onQuery: (value) => { app.chatQuery = value; },
+        isOwn: (message) => Boolean(message.playerId) && message.playerId === app.playerId,
         resolveUrl: assetUrl
       });
     }
@@ -2348,7 +2406,13 @@ let chosenSheetId = null;
         onRollOne: (id) => emit('initiativeRoll', { id }),
         onSetTurn: (id) => emit('initiativeTurn', { id }),
         onStep: (dir) => emit('initiativeStep', { dir }),
-        onReset: () => emit('initiativeReset', {})
+        onReset: () => emit('initiativeReset', {}),
+        // Пустое состояние предлагает начать бой: добавить всех и бросить.
+        onStartCombat: () => {
+          addPlayersToInitiative();
+          emit('initiativeRoll', {});
+        },
+        resolveUrl: assetUrl
       });
     }
     if (!surfacePanel) {
@@ -7714,6 +7778,12 @@ let chosenSheetId = null;
 
     const tableBox = el('div', 'box');
     tableBox.appendChild(el('div', 'box__title', 'Стол'));
+    tableBox.appendChild(settingsCheck(
+      'Компактный режим: меньше отступы и высоты панелей',
+      window.DnDTheme.compactOn(),
+      'table-density',
+      (on) => window.DnDTheme.setCompact(on)
+    ));
 
     // Положение панели вкладок. На широком мониторе удобнее сбоку, на высоком
     // под картой: выбирает мастер, и выбор переживает перезапуск.
@@ -8669,9 +8739,16 @@ const gridRow = el('div', 'settings__row');
     if (book) book.classList.toggle('is-active', active === 'dndsu');
   }
 
+  // Тултип-ловушка фокуса для «Кодекса»: снимается при закрытии.
+  let codexFocusRelease = null;
+
   function closeCodex() {
     const modal = $('#codex-modal');
     if (modal) modal.hidden = true;
+    if (codexFocusRelease) {
+      codexFocusRelease();
+      codexFocusRelease = null;
+    }
   }
 
   // «Кодекс»: модалка с приключением и справочником dnd.su; панели вкладок переиспользуются как есть.
@@ -8679,6 +8756,7 @@ const gridRow = el('div', 'settings__row');
     const modal = $('#codex-modal');
     if (!modal) return;
     modal.hidden = false;
+    if (!codexFocusRelease) codexFocusRelease = trapFocus($('.codex-modal__body'));
     let tab = name || (app.role === 'dm' ? 'adventure' : 'dndsu');
     if (tab === 'adventure' && app.role !== 'dm') tab = 'dndsu';
     activateTab(tab);

@@ -6624,6 +6624,14 @@
       });
       this.root.appendChild(form);
 
+      // Enter отправляет, Shift+Enter переносит строку. В textarea Enter по
+      // умолчанию вставил бы перевод, поэтому отправка перехватывается.
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || event.shiftKey) return;
+        event.preventDefault();
+        if (form.requestSubmit) form.requestSubmit();
+      });
+
       // Поиск живёт только пока открыт чат: иначе он просит символы в фоне.
       let searchTimer = null;
       searchInput.addEventListener('input', () => {
@@ -6940,7 +6948,13 @@
       // у DnD.DICE_SIDES: костей на три или семь граней в игре нет.
       const quick = el('div', 'dice__quick');
       for (const sides of DnD.DICE_SIDES) {
-        const quickButton = el('button', 'btn dice__quick-btn', `d${sides}`);
+        // d20 — главный бросок панели: крупная акцентная кнопка с числом,
+        // остальные грани — плоские чипы. Число «20» крупнее подписи «d20»:
+        // глаз читает результат, а не подпись.
+        const isMain = sides === 20;
+        const quickButton = el('button',
+          `btn dice__quick-btn${isMain ? ' dice__quick-btn--main' : ''}`,
+          isMain ? '20' : `d${sides}`);
         quickButton.type = 'button';
         quickButton.title = `Бросить d${sides}`;
         quickButton.addEventListener('click', () => this.roll(`d${sides}`));
@@ -6956,10 +6970,18 @@
       // Формула набирается с клавиатуры: пока жмится «Enter», поле должно
       // оставаться в форме, а не отправлять страницу.
       input.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        // Shift+Enter — скрытый бросок: галочку «тайно» дёргать не обязательно,
+        // а поле остаётся фокусированным для следующего броска.
+        if (event.shiftKey && this.canRollHidden() && this.hiddenBox && !this.hiddenBox.disabled) {
+          const was = this.hiddenBox.checked;
+          this.hiddenBox.checked = true;
           this.rollFromInput();
+          this.hiddenBox.checked = was;
+          return;
         }
+        this.rollFromInput();
       });
       this.input = input;
       controls.appendChild(input);
@@ -6972,14 +6994,13 @@
 
       // Переброс: тот же бросок ещё раз. Кнопка появляется после первого
       // броска этой панелью и повторяет последнюю отправленную формулу.
-      const reroll = el('button', 'btn btn--ghost dice__reroll', 'Перебросить');
+      const reroll = el('button', 'btn btn--ghost btn--tiny dice__reroll', 'Перебросить');
       reroll.type = 'button';
       reroll.hidden = true;
       reroll.addEventListener('click', () => {
         if (this.lastFormula) this.roll(this.lastFormula, { keepFormula: true });
       });
       this.reroll = reroll;
-      this.root.appendChild(reroll);
 
       // Тайный бросок умеет только мастер. Поле всегда есть в разметке, но
       // показывается по роли: панель собирается до подключения, роль в этот
@@ -7020,6 +7041,18 @@
       history.wrap.classList.add('dice__history-section');
       this.history = el('div', 'dice__history');
       history.body.appendChild(this.history);
+      // Переброс и «Ещё» живут в строке истории заголовком к ленте, а не
+      // полноширинной кнопкой под полем броска.
+      history.wrap.insertBefore(reroll, history.body);
+      const more = el('button', 'btn btn--ghost btn--tiny dice__more', 'Ещё');
+      more.type = 'button';
+      more.title = 'Показать всю историю бросков';
+      more.addEventListener('click', () => {
+        const full = !history.wrap.classList.contains('is-history-full');
+        history.wrap.classList.toggle('is-history-full', full);
+        more.textContent = full ? 'Свернуть' : 'Ещё';
+      });
+      history.wrap.insertBefore(more, history.body);
       this.root.appendChild(history.wrap);
     }
 
@@ -7578,13 +7611,42 @@
       const current = entries.find((entry) => entry.id === turnId);
       this.status.innerHTML = '';
       if (!entries.length) {
-        this.status.appendChild(el('span', 'initiative__hint', 'Список пуст: добавьте игроков и фишек'));
+        this.status.appendChild(el('span', 'initiative__hint', 'Бой не начат'));
+        // Пустое состояние с действием: кнопка добавляет всех игроков и
+        // бросает инициативу — то, с чего начинается бой.
+        const start = el('button', 'btn btn--accent btn--tiny', 'Начать бой');
+        start.type = 'button';
+        start.addEventListener('click', () => {
+          if (this.handlers.onStartCombat) this.handlers.onStartCombat();
+        });
+        this.status.appendChild(start);
         return;
       }
       const rolled = entries.some((entry) => entry.total !== null && entry.total !== undefined);
       this.status.appendChild(el('span', 'initiative__round', `Раунд ${round}`));
       this.status.appendChild(el('span', 'initiative__current',
         current ? `Ходит: ${current.name}` : (rolled ? 'Ход не объявлен' : 'Бросьте инициативу')));
+    }
+
+    /**
+     * Портрет строки: у фишки — аватар её владельца, у игрока — его аватар.
+     * Для «своего имени» портрета нет, строка остаётся без кружка.
+     * @param {object} entry
+     * @returns {HTMLElement|null}
+     */
+    entryAvatar(entry) {
+      let playerId = null;
+      if (entry.kind === 'player') {
+        playerId = entry.refId;
+      } else if (entry.kind === 'token') {
+        const token = this.tokens.find((item) => item.id === entry.refId);
+        playerId = token && token.assignedPlayerId;
+      }
+      if (!playerId) return null;
+      const player = this.players.find((item) => item.playerId === playerId);
+      if (!player) return null;
+      const resolve = this.handlers.resolveUrl || ((url) => url || '');
+      return avatarNode(resolve(player.avatar), player.name, 'player-row__avatar initiative__avatar');
     }
 
     /**
@@ -7631,10 +7693,23 @@
       entries.forEach((entry, index) => {
         const row = el('div', 'initiative__row');
         if (entry.id === turnId) row.classList.add('is-current');
+        const avatar = this.entryAvatar(entry);
+        if (avatar) row.appendChild(avatar);
         row.appendChild(el('span', 'initiative__index', String(index + 1)));
         const info = this.entryInfo(entry);
         const who = el('div', 'initiative__who');
         who.appendChild(el('span', 'initiative__name', entry.name));
+        // Полоса прочности под именем: три пикселя, цвет по остатку ХП.
+        if (info.max && info.max > 0) {
+          const bar = el('div', 'initiative__hpbar');
+          const fill = el('span');
+          const ratio = Math.max(0, Math.min(1, (info.hp || 0) / info.max));
+          fill.style.width = `${Math.round(ratio * 100)}%`;
+          if (info.hp <= 0) fill.classList.add('is-down');
+          else if (info.hp * 2 <= info.max) fill.classList.add('is-low');
+          bar.appendChild(fill);
+          who.appendChild(bar);
+        }
         const meta = el('div', 'initiative__info');
         if (info.hp !== null) {
           const hpNode = el('span', 'initiative__hp', `${info.hp}${info.max ? `/${info.max}` : ''}`);

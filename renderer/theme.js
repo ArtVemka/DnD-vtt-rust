@@ -23,6 +23,8 @@
   const PERF_KEY = 'dnd-table.perf';
   /** Совсем слабые ПК: к режиму «Офисный ПК» добавляются отключённый свет и анимация костей. */
   const LOW_KEY = 'dnd-table.lowpc';
+  /** Плотность интерфейса: «компакт» ужимает отступы и высоты для тесных экранов. */
+  const DENSITY_KEY = 'dnd-table.density';
   /** Разрешённые масштабы: ступени выбраны так, чтобы интерфейс не разъезжался. */
   const SCALES = [0.9, 1, 1.15, 1.3];
   const DEFAULT_THEME = 'standart';
@@ -238,6 +240,11 @@
     return read(LOW_KEY, 'off') === 'on';
   }
 
+  /** @returns {boolean} компактная плотность интерфейса */
+  function compactOn() {
+    return read(DENSITY_KEY, 'off') === 'on';
+  }
+
   /** @param {string} theme @returns {object[]} */
   function accentChoices(theme) {
     const source = THEMES.find((item) => item.id === theme) || THEMES[0];
@@ -301,6 +308,7 @@
     root.dataset.a11yColorblind = colorblindOn() ? 'on' : 'off';
     root.dataset.perf = perfOn() ? 'on' : 'off';
     root.dataset.low = lowOn() ? 'on' : 'off';
+    root.dataset.density = compactOn() ? 'compact' : 'comfort';
     applyAccent(current());
   }
 
@@ -313,7 +321,8 @@
           focus: focusOn(),
           motion: motionOn(),
           perf: perfOn(),
-          low: lowOn()
+          low: lowOn(),
+          density: compactOn() ? 'compact' : 'comfort',
         }
       }));
     } catch {
@@ -389,6 +398,13 @@
     notify();
   }
 
+  /** @param {boolean} on */
+  function setCompact(on) {
+    write(DENSITY_KEY, on ? 'on' : 'off');
+    applyState();
+    notify();
+  }
+
   /**
    * @param {string} theme
    * @param {string} color пустая строка возвращает цвет темы
@@ -415,7 +431,7 @@
   // поэтому смена темы, тона и режима в главном окне сразу видна и в листе.
   try {
     const watched = new Set([STORAGE_KEY, TONE_KEY, FOCUS_KEY, MOTION_KEY, ACCENT_KEY,
-      SCALE_KEY, CONTRAST_KEY, COLORBLIND_KEY, PERF_KEY]);
+      SCALE_KEY, CONTRAST_KEY, COLORBLIND_KEY, PERF_KEY, DENSITY_KEY]);
     global.addEventListener('storage', (event) => {
       if (!watched.has(event.key)) return;
       applyState();
@@ -437,6 +453,7 @@
     COLORBLIND_KEY,
     PERF_KEY,
     LOW_KEY,
+    DENSITY_KEY,
     SCALES,
     DEFAULT_THEME,
     DEFAULT_TONE,
@@ -450,6 +467,7 @@
     colorblindOn,
     perfOn,
     lowOn,
+    compactOn,
     accentFor,
     accentChoices,
     apply,
@@ -461,6 +479,7 @@
     setColorblind,
     setPerf,
     setLow,
+    setCompact,
     setAccent,
     clearAccent
   };

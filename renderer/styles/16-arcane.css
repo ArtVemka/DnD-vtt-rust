@@ -61,7 +61,7 @@ html[data-theme] .btn:not(.btn--accent):not(.btn--danger):hover:not(:disabled) {
 }
 
 html[data-theme] .btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: none;
 }
 
 html[data-theme] .btn--accent {

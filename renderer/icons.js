@@ -43,7 +43,10 @@
     magnifier: '<circle cx="7" cy="7" r="4.2"/><path d="m10.4 10.4 3 3"/><path d="M5.2 7h3.6M7 5.2v3.6"/>',
     undo: '<path d="M5 4H2v3"/><path d="M2 7a6 6 0 1 1 2 4"/>',
     save: '<path d="M3 3h8l2 2v8H3z"/><path d="M5.5 3v3.5h5V3"/><path d="M5.5 13V9h5v4"/>',
-    trash: '<path d="M4 5h8M6.5 5V3h3v2M5.5 5l.7 8h3.6l.7-8"/>'
+    trash: '<path d="M4 5h8M6.5 5V3h3v2M5.5 5l.7 8h3.6l.7-8"/>',
+    send: '<path d="M14 2 2.6 7.4l5.2 1.6 1.6 5.2z"/><path d="M7.8 9 14 2"/>',
+    paperclip: '<path d="M10.6 4.6v6.2a2.6 2.6 0 0 1-5.2 0V4.4a1.6 1.6 0 0 1 3.2 0v6.4"/>',
+    x: '<path d="M4 4l8 8M12 4l-8 8"/>'
   };
 
   /** Спрайт вставляется первым узлом body: <use> ссылается на него. */

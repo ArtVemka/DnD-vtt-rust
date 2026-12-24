@@ -266,7 +266,7 @@
 
 .codex-modal__body {
   position: relative;
-  width: min(980px, 94vw);
+  width: min(920px, 92vw);
   height: min(760px, 88vh);
   display: flex;
   flex-direction: column;
@@ -298,4 +298,75 @@
 
 .codex-modal__panels .panel--tab {
   flex: 1;
+}
+
+/* ------------------------------------------------------ Плотность интерфейса */
+
+/* Компактный режим включается в настройках («Стол»): отступы и высоты
+   ужимаются на 4px, чтобы интерфейс влезал на тесных экранах. */
+
+html[data-density='compact'] .topbar {
+  min-height: 44px;
+  padding: 6px 12px;
+}
+
+html[data-density='compact'] .layout {
+  gap: 6px;
+  padding: 6px;
+}
+
+html[data-density='compact'] .panel {
+  padding: 8px;
+}
+
+html[data-density='compact'] .side-group__body {
+  gap: 6px;
+  padding: 8px;
+}
+
+html[data-density='compact'] .btn {
+  padding: 5px 10px;
+}
+
+html[data-density='compact'] .btn--tiny {
+  padding: 3px 8px;
+}
+
+html[data-density='compact'] .topbar .btn--tiny {
+  height: 28px;
+  min-width: 28px;
+}
+
+html[data-density='compact'] .tabs__btn {
+  height: 24px;
+  padding: 4px 10px;
+}
+
+html[data-density='compact'] .input,
+html[data-density='compact'] .select {
+  height: 36px;
+  padding: 7px 10px;
+}
+
+html[data-density='compact'] .chat__input {
+  height: 36px;
+  min-height: 36px;
+}
+
+/* ---------------------------------------------------------------- Тултипы */
+
+/* Появляются через 400 мс (таймер в app.js), живут над элементом, уходят
+   по Esc. Нативный title у подсказанных элементов снят, двойной подсказки нет. */
+.ui-tip {
+  position: fixed;
+  z-index: 3000;
+  max-width: 260px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--raised);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
+  color: var(--ink);
+  font-size: 12px;
+  pointer-events: none;
 }
