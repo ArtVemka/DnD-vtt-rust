@@ -6475,6 +6475,43 @@ let chosenSheetId = null;
   }
 
   /** Модальное окно поиска: открывается кнопкой и Ctrl+K. */
+  /**
+   * Команды палитры (Ctrl+K): кубики, бой, туман, темы и действия стола.
+   * Список намеренно короткий: палитра заменяет частые операции, а не все
+   * кнопки тулбаров.
+   */
+  function registerPaletteCommands() {
+    if (!window.DnDPalette) return;
+    const isDm = () => app.role === 'dm';
+    const diceRoll = (formula) => () => {
+      if (dicePanel) dicePanel.roll(formula);
+      else toast('Панель кубиков ещё не открыта', 'error');
+    };
+    const commands = [
+      { id: 'roll-d20', title: 'Бросить d20', keywords: ['бросок', 'кубик', 'd20', 'проверка'], run: diceRoll('d20') },
+      { id: 'roll-d12', title: 'Бросить d12', keywords: ['бросок', 'кубик', 'd12'], run: diceRoll('d12') },
+      { id: 'roll-d6', title: 'Бросить d6', keywords: ['бросок', 'кубик', 'd6'], run: diceRoll('d6') },
+      { id: 'dice-tab', title: 'Открыть кубики', keywords: ['кубики', 'панель кубиков'], run: () => activateTab('dice') },
+      { id: 'combat-start', title: 'Начать бой', keywords: ['бой', 'начать', 'инициатива'], dmOnly: true, visible: isDm, run: () => { addPlayersToInitiative(); emit('initiativeRoll', {}); } },
+      { id: 'combat-add', title: 'Добавить всех игроков в бой', keywords: ['бой', 'добавить', 'инициатива'], dmOnly: true, visible: isDm, run: () => addPlayersToInitiative() },
+      { id: 'fog-toggle', title: 'Туман войны вкл/выкл', keywords: ['туман', 'войны', 'за туманом'], dmOnly: true, visible: isDm, run: () => { if (mapView) mapView.setFogMode(!mapView.fogMode); } },
+      { id: 'chat-focus', title: 'Написать сообщение', keywords: ['чат', 'сообщение', 'шёпот'], run: () => { if (panelCollapsed(RIGHT_COLLAPSED_KEY)) setPanelCollapsed('right', false); activateTab('chat'); if (chatPanel && chatPanel.input) chatPanel.input.focus(); } },
+      { id: 'search', title: 'Поиск по кампании', keywords: ['поиск', 'найти', 'ищи'], run: () => openSearch() },
+      { id: 'settings', title: 'Настройки', keywords: ['настройки', 'опции'], run: () => openSettings() },
+      { id: 'shortcuts', title: 'Горячие клавиши', keywords: ['горячие', 'клавиши', 'шпаргалка'], run: () => openShortcuts() },
+      { id: 'save', title: 'Сохранить кампанию', keywords: ['сохранить', 'автосохранение'], dmOnly: true, visible: isDm, run: () => saveCampaign() },
+      { id: 'undo', title: 'Отменить последнее действие', keywords: ['отменить', 'назад', 'шаг назад'], dmOnly: true, visible: isDm, run: () => undoDmAction() }
+    ];
+    for (const theme of window.DnDTheme.THEMES) {
+      commands.push({ id: `theme-${theme.id}`, title: `Тема: ${theme.label}`, keywords: ['тема', theme.id], run: () => window.DnDTheme.apply(theme.id) });
+    }
+    commands.push(
+      { id: 'tone-light', title: 'Тон: светлый', keywords: ['тон', 'светлый', 'яркость'], run: () => window.DnDTheme.setTone('light') },
+      { id: 'tone-dark', title: 'Тон: тёмный', keywords: ['тон', 'тёмный'], run: () => window.DnDTheme.setTone('dark') }
+    );
+    window.DnDPalette.init(commands);
+  }
+
   function openSearch() {
     if (!app.room) return;
     const existing = $('#campaign-search-overlay');
@@ -8672,10 +8709,10 @@ const gridRow = el('div', 'settings__row');
         }
         return;
       }
-      // Ctrl+K — поиск по всей кампании, а не только по чату.
+      // Ctrl+K — командная палитра (бэклог P0-1).
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !typing) {
         event.preventDefault();
-        openSearch();
+        DnDPalette.open();
         return;
       }
       // «?» — шпаргалка по горячим клавишам. Спрашивают о них чаще, чем
@@ -9128,6 +9165,7 @@ const gridRow = el('div', 'settings__row');
     setupRightResizer();
     setupTabHotkeys();
     restoreActiveTab();
+    registerPaletteCommands();
 
     desktop.onCampaignSaved(({ meta, reason }) => {
       app.campaign = meta;

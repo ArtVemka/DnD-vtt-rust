@@ -492,6 +492,18 @@
       </div>
     </section>
 
+    <!-- Командная палитра (бэклог P0-1): Ctrl+K. Разметка статична,
+         команды подключает app.js через DnDPalette.init(). -->
+    <div id="cmd-palette" class="cmd-palette" hidden>
+      <div class="cmd-palette__backdrop"></div>
+      <div class="cmd-palette__box" role="dialog" aria-modal="true" aria-label="Командная палитра">
+        <input id="cmd-palette-input" class="cmd-palette__input" type="text"
+               placeholder="Команда: бросить d20, тема, туман…" autocomplete="off"
+               aria-label="Поиск команды" />
+        <div id="cmd-palette-list" class="cmd-palette__list" role="listbox" aria-label="Команды"></div>
+      </div>
+    </div>
+
     <script src="vendor/socket.io.min.js"></script>
 <script src="dnd5e.js"></script>
 <script src="dice.js"></script>
@@ -499,6 +511,7 @@
 <script src="dice3d.js"></script>
 <script src="sheet.js"></script>
     <script src="icons.js"></script>
+    <script src="command-palette.js"></script>
     <script src="table.js"></script>
     <script src="local-table.js"></script>
     <script src="app.js"></script>
