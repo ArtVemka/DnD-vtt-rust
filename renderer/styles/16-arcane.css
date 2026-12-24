@@ -108,6 +108,16 @@ html[data-theme] .btn--tiny {
   font-size: 12px;
 }
 
+/* Заголовки секций левой колонки — не кнопки: без пилюли, рамки и тени,
+   иначе «Стол» и «Документы» спорят с настоящими действиями рядом. */
+html[data-theme] .side-group__head.btn.btn--ghost {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 2px 4px;
+}
+
 /* ---------------------------------------------------- Поля ввода */
 
 html[data-theme] .field__input,

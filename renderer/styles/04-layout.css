@@ -14,13 +14,13 @@
   display: grid;
   /* Ручки сворачивания панелей позиционируются относительно раскладки. */
   position: relative;
-  --left-col: 300px;
+  --left-col: 288px;
   /* Ширина, которую мастер выбрал перетаскиванием. Живёт отдельно от
      --right-col: свёрнутая панель задаёт --right-col = 54px, и если бы она
      переопределяла то же самое свойство, сохранённая ширина перестала бы
      действовать сразу после сворачивания. Пока мастер ничего не выбирал,
      работает --right-default, который сужается вместе с окном. */
-  --right-default: 420px;
+  --right-default: 380px;
   --right-col: var(--right-user-width, var(--right-default));
   /* Высота нижней панели: та же мысль, что у ширины, только по вертикали. */
   --right-row: var(--right-user-height, minmax(170px, 30vh));
@@ -38,8 +38,8 @@
   grid-template-columns: var(--left-col) minmax(0, 1fr) 6px var(--right-col);
   grid-template-areas: "left center gap right";
   min-height: 0;
-  gap: 12px;
-  padding: 12px;
+  gap: 8px;
+  padding: 8px;
 }
 
 .col--left { grid-area: left; }
@@ -608,10 +608,13 @@ body.is-resizing .layout {
   flex-direction: column;
   gap: 6px;
   margin-bottom: 8px;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
+  padding: 0 0 8px;
+  /* Без своей рамки: блок отделён от списка участников волосяной линией, а не
+     вкладкой одной рамки в другую. */
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .players-self[hidden] {
@@ -642,8 +645,14 @@ body.is-resizing .layout {
   gap: 6px 8px;
   padding: 7px 8px;
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid transparent;
+  /* Строка участника — не карточка внутри карточки: плоская, разделена
+     волосяной линией от соседней. */
+  background: transparent;
+  border: 0;
+}
+
+.players .player-row + .player-row {
+  border-top: 1px solid var(--line);
 }
 
 .player-row__avatar {

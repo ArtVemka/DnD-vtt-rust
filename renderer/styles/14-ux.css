@@ -9,7 +9,7 @@
 .side-group {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -46,7 +46,7 @@
 .side-group__body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -54,25 +54,137 @@
   display: none;
 }
 
-/* --- Панель управления картой: отдельной строкой над холстом, не поверх. --- */
+/* --- Документы левой колонки: одна панель с вкладками-корешками. --- */
 
-.mapview .map-controls {
-  position: relative;
-  z-index: 30;
+.docs-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-/* Выпадающие меню карты (сетка, шаблон) открываются поверх плавающего тулбара,
-   а не под ним, и стартуют ниже его полос. */
+.docs-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.docs-tabs__btn {
+  appearance: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  margin-bottom: -1px;
+  padding: 6px 4px;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.docs-tabs__btn:hover {
+  color: var(--ink);
+}
+
+.docs-tabs__btn.is-active {
+  color: var(--ink);
+  border-bottom-color: var(--gold-decor);
+}
+
+/* Панели документов лежат внутри единого контейнера: без своих рамок и
+   теней, показана только активная вкладка. Скрытая правами панель
+   (журнал, склад, проверки) остаётся скрытой: [hidden] важнее. */
+#side-group-docs .panel[data-panel] {
+  display: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 12px 0 4px;
+  gap: 8px;
+}
+
+#side-group-docs .panel[data-panel].is-active {
+  display: flex;
+}
+
+/* --- Панель управления картой: плавающая полоса поверх холста. --- */
+
+.mapview .map-controls {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  max-width: calc(100% - 24px);
+  gap: 8px;
+  padding: 8px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+
+/* Холст карты: одна рамка и скругление средней ступени — рамка у панелей
+   карты больше нет, холст и есть объект. */
+.mapview .map-stage {
+  border-color: var(--line-strong);
+  border-radius: var(--radius-md);
+}
+
+/* Выпадающие меню карты (сетка, шаблон) открываются под плавающей
+   полосой и центрированы под ней. */
 .mapview .map-grid-menu {
   z-index: 35;
-  top: 152px;
+  top: 136px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .mapview.is-menus-collapsed .map-grid-menu {
-  top: 44px;
+  top: 60px;
 }
 
 /* --- Тайм-чип в топбаре --- */
+
+/* Пустое состояние карты: бейдж-знак, подпись и действие для мастера.
+   Кнопка загрузки видна только тому, кто карту может залить. */
+.map-empty__badge {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  box-shadow: var(--shadow-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.map-empty__badge .map-empty__mark {
+  width: 48px;
+  height: 48px;
+  opacity: 1;
+  animation: none;
+  filter: none;
+  stroke: var(--ink-muted);
+}
+
+.map-empty__text {
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  color: var(--ink-muted);
+}
+
+.map-empty__cta {
+  pointer-events: auto;
+}
+
+.mapview:not(.mapview--can-upload) .map-empty__cta {
+  display: none;
+}
 
 .time-pop {
   min-width: 150px;

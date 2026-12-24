@@ -289,10 +289,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 16px;
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  border-bottom: 1px solid var(--border);
+  /* 48px: хром стола не должен отъедать холст, но кнопки остаются 32-пиксельными. */
+  min-height: 48px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-strong);
   flex-shrink: 0;
+}
+
+/* Кнопки топбара — ровная высота 32px: минимум надёжной кликабельности. */
+.topbar .btn--tiny {
+  height: 32px;
+  min-width: 32px;
+  padding-inline: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .topbar__left,

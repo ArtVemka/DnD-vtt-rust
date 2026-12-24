@@ -314,6 +314,18 @@
               <span class="side-group__caret" aria-hidden="true">▾</span>Документы
             </button>
             <div class="side-group__body">
+          <div class="docs-tabs" role="tablist" aria-label="Документы партии">
+            <button class="docs-tabs__btn is-active" data-docs-tab="calendar" type="button" role="tab"
+                    aria-selected="true" aria-controls="calendar-panel">Календарь</button>
+            <button class="docs-tabs__btn" data-docs-tab="notes" type="button" role="tab"
+                    aria-selected="false" aria-controls="party-notes-panel">Заметки</button>
+            <button class="docs-tabs__btn" data-docs-tab="journal" type="button" role="tab"
+                    aria-selected="false" aria-controls="journal-panel">Журнал</button>
+            <button class="docs-tabs__btn" data-docs-tab="inventory" type="button" role="tab"
+                    aria-selected="false" aria-controls="inventory-panel">Склад</button>
+            <button class="docs-tabs__btn" data-docs-tab="checks" type="button" role="tab"
+                    aria-selected="false" aria-controls="roll-requests-panel">Проверки</button>
+          </div>
           <div class="panel" id="calendar-panel" data-panel="calendar">
             <div class="panel__title panel__title--row">
               <span class="panel__icon" aria-hidden="true"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-candle"/></svg></span>

@@ -87,7 +87,10 @@ async function evaluate(client, expression) {
 
     await evaluate(client, `(async () => {
       DnDTheme.apply('${theme}');
-      if ('${process.env.DND_UI_TONE || ''}' === 'light') DnDTheme.setTone('light');
+      // Тон задаётся явно: localStorage окна переживает запуски (профиль
+      // WebView2 не связан с DND_DATA), иначе прошлый прогон подмешивал бы
+      // свой тон в этот.
+      DnDTheme.setTone('${process.env.DND_UI_TONE || 'dark'}' === 'light' ? 'light' : 'dark');
       document.querySelector('#btn-go-create').click();
     })()`);
     await sleep(400);
@@ -131,6 +134,8 @@ async function evaluate(client, expression) {
             .find((item) => item.textContent.trim().toLowerCase() === dieSide);
           if (button) button.click();
           else errors.push('dice: no ' + dieSide + ' button');
+        } else if ('${scene}' === 'clean') {
+          /* Чистый стол: ничего не кликаем, только скриншот раскладки. */
         } else {
           const adventure = document.querySelector('#tabbtn-adventure');
           if (adventure && !adventure.hidden) adventure.click();
@@ -139,7 +144,10 @@ async function evaluate(client, expression) {
           else errors.push('sound: no toggle');
         }
       } catch (error) { errors.push('scene: ' + error.message); }
-      try { DnDTheme.apply('${theme}'); } catch (error) { errors.push('theme: ' + error.message); }
+      try {
+        DnDTheme.apply('${theme}');
+        DnDTheme.setTone('${process.env.DND_UI_TONE || 'dark'}' === 'light' ? 'light' : 'dark');
+      } catch (error) { errors.push('theme: ' + error.message); }
       return errors;
     })()`);
     if (actionErrors.length) console.log('ui actions:', actionErrors);
@@ -159,6 +167,10 @@ async function evaluate(client, expression) {
           update = { thrown: String(error) };
         }
         return JSON.stringify({
+          html: {
+            theme: document.documentElement.dataset.theme,
+            tone: document.documentElement.dataset.tone
+          },
           text: t ? (t.textContent || '').trim() : null,
           color: s ? s.color : null,
           weight: s ? s.fontWeight : null,
@@ -170,7 +182,12 @@ async function evaluate(client, expression) {
       console.log('probe:', info);
     }
 
-    const shot = await client.send('Page.captureScreenshot', { format: 'png' });
+    const shotParams = { format: 'png' };
+    if (process.env.DND_UI_CLIP) {
+      const [x, y, width, height] = process.env.DND_UI_CLIP.split(',').map(Number);
+      shotParams.clip = { x, y, width, height, scale: 1 };
+    }
+    const shot = await client.send('Page.captureScreenshot', shotParams);
     fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
     console.log(out);
   } finally {

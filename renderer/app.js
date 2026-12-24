@@ -8156,6 +8156,9 @@ const gridRow = el('div', 'settings__row');
   function setupLeftPanels() {
     const collapsed = readCollapsedPanels();
     for (const panel of document.querySelectorAll('.col--left .panel[data-panel]')) {
+      // Панели документов живут за вкладками полоски .docs-tabs: отдельное
+      // сворачивание каждой рамкой здесь не нужно и ломает единый контейнер.
+      if (panel.closest('#side-group-docs')) continue;
       const title = panel.querySelector('.panel__title');
       if (!title) continue;
       const key = panel.dataset.panel;
@@ -8188,6 +8191,70 @@ const gridRow = el('div', 'settings__row');
       panel.classList.toggle('is-collapsed', collapsed.has(key));
       updateFold();
     }
+  }
+
+  /**
+   * Вкладки документов левой колонки: календарь, заметки, журнал, склад,
+   * проверки. Показана только панель активной вкладки; вкладки, чья панель
+   * скрыта правами (журнал, склад и проверки — дело мастера), гаснут вместе
+   * с панелью. Переключение стрелками — как в основной полосе вкладок.
+   */
+  function setupDocsTabs() {
+    const tabs = [...document.querySelectorAll('.docs-tabs__btn')];
+    if (!tabs.length) return;
+    const panels = new Map();
+    for (const tab of tabs) {
+      const panel = document.getElementById(tab.getAttribute('aria-controls'));
+      if (panel) panels.set(tab, panel);
+    }
+
+    const activate = (tab) => {
+      for (const [other, panel] of panels) {
+        const active = other === tab;
+        other.classList.toggle('is-active', active);
+        other.setAttribute('aria-selected', String(active));
+        panel.classList.toggle('is-active', active);
+      }
+    };
+
+    // Вкладка гаснет вместе со своей панелью: права меняются в рантайме
+    // (журнал открывается мастеру), поэтому следим за атрибутом hidden.
+    const sync = () => {
+      for (const [tab, panel] of panels) {
+        tab.hidden = panel.hidden;
+      }
+      const activeTab = tabs.find((tab) => !tab.hidden && tab.classList.contains('is-active'));
+      if (!activeTab) {
+        const fallback = tabs.find((tab) => !tab.hidden);
+        if (fallback) activate(fallback);
+      }
+    };
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const panel = panels.get(tab);
+        if (panel && panel.hidden) return;
+        activate(tab);
+      });
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const visible = tabs.filter((item) => !item.hidden);
+        const index = visible.indexOf(tab);
+        const next = visible[(index + (event.key === 'ArrowRight' ? 1 : -1) + visible.length) % visible.length];
+        if (next) {
+          event.preventDefault();
+          next.focus();
+          next.click();
+        }
+      });
+    }
+
+    for (const [, panel] of panels) {
+      new MutationObserver(sync).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    sync();
+    const firstVisible = tabs.find((tab) => !tab.hidden);
+    if (firstVisible) activate(firstVisible);
   }
 
   /**
@@ -8970,6 +9037,7 @@ const gridRow = el('div', 'settings__row');
     applyPanels();
     setupLeftPanels();
     setupSideGroups();
+    setupDocsTabs();
     setupRightResizer();
     setupTabHotkeys();
     restoreActiveTab();

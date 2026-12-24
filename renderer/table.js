@@ -1729,8 +1729,29 @@
       triangle.setAttribute('points', '50,27 73,64 27,64');
       mark.appendChild(hexagon);
       mark.appendChild(triangle);
-      empty.appendChild(mark);
+      // Знак живёт в круге-бейдже: пустой холст перестаёт быть просто
+      // строкой текста и получает центр внимания.
+      const badge = el('div', 'map-empty__badge');
+      badge.appendChild(mark);
+      empty.appendChild(badge);
       empty.appendChild(el('div', 'map-empty__text', 'Карта ещё не загружена ДМ'));
+      // Действие для мастера и тренировочного стола: тот же выбор файла, что
+      // и у кнопки «Загрузить карту» в тулбаре. Игроку кнопка скрыта: карта
+      // — дело мастера, и предлагать ему загрузку значило бы обещать то,
+      // чего он сделать не может.
+      const emptyUpload = el('label', 'btn btn--accent btn--tiny map-empty__cta');
+      emptyUpload.appendChild(document.createTextNode('Загрузить карту'));
+      const emptyFile = el('input');
+      emptyFile.type = 'file';
+      emptyFile.accept = 'image/png,image/jpeg,image/webp';
+      emptyFile.hidden = true;
+      emptyFile.addEventListener('change', () => {
+        const selected = emptyFile.files && emptyFile.files[0];
+        emptyFile.value = '';
+        if (selected && this.handlers.onUpload) this.handlers.onUpload(this.viewedMap, selected);
+      });
+      emptyUpload.appendChild(emptyFile);
+      empty.appendChild(emptyUpload);
       this.empty = empty;
 
       stage.appendChild(surface);
@@ -3791,6 +3812,9 @@
       // Тренировочный стол: ДМа в нём нет, но карту для проверки загрузить
       // нужно — панель карты показывается с пометкой «проверка».
       this.training = Boolean(context.training);
+      // Кнопка загрузки в пустом состоянии доступна тому, кто карту может
+      // залить: мастеру и тренировочному столу.
+      this.root.classList.toggle('mapview--can-upload', this.role === 'dm' || this.training);
       // Каждая вкладка хранит свой список карт: {items: [...], activeId}.
       this.maps = {};
       for (const type of DnD.MAP_TYPES) {
