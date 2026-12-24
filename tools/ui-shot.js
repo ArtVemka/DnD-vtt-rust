@@ -85,6 +85,13 @@ async function evaluate(client, expression) {
       await sleep(250);
     }
 
+    const size = (process.env.DND_UI_SIZE || '').split('x').map(Number);
+    if (size.length === 2 && size[0] && size[1]) {
+      await client.send('Emulation.setDeviceMetricsOverride', {
+        width: size[0], height: size[1], deviceScaleFactor: 1, mobile: false
+      });
+    }
+
     await evaluate(client, `(async () => {
       DnDTheme.apply('${theme}');
       // Тон задаётся явно: localStorage окна переживает запуски (профиль

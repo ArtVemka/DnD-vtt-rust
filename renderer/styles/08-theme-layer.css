@@ -1,6 +1,7 @@
 /* ==================================================================
  * Тематический слой.
- * Анимации по темам, атмосфера, переделки элементов, печать.
+ * Анимации по темам, атмосфера, переделки элементов.
+ * Гасители движения, печать и kill-режимы живут в 10-perf-mode.css.
  *
  * Файл выделен из styles.css без перестановки правил: порядок в CSS значим
  * для правил одинаковой специфичности. Части обязаны подключаться по
@@ -278,28 +279,6 @@ body > * {
   box-shadow: 0 0 8px var(--accent-soft);
 }
 
-/*
- * Уважаем системную настройку «уменьшить движение»: оформление остаётся,
- * исчезает только движение.
- */
-@media (prefers-reduced-motion: reduce) {
-  body::before,
-  [data-theme] .panel__title,
-  [data-theme] .home__title,
-  [data-theme='par'] .panel__title::before,
-  .map-decor__strand,
-  .map-decor__mark,
-  .dice__tumbler-die,
-  .dice__tumbler::after,
-  .dice__last-value.is-pop {
-    animation: none !important;
-  }
-  .map-decor__strand {
-    transform: none !important;
-    transition: none !important;
-  }
-}
-
 /* ------------------------------------------- Группы в справочнике */
 
 /*
@@ -536,10 +515,8 @@ body > * {
     radial-gradient(120% 80% at 50% -12%, color-mix(in srgb, var(--gold) 6%, transparent), transparent 62%),
     var(--surface);
   box-shadow:
-    var(--frame-inner),
-    var(--panel-shadow),
-    inset 0 1px 0 var(--hairline),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    var(--shadow-1),
+    inset 0 1px 0 var(--hairline);
 }
 
 .panel:hover {
@@ -1549,112 +1526,6 @@ body::after {
   background-clip: padding-box;
 }
 
-/* ------------------------------------------------------------ Уважение к настройке движения */
-
-/*
- * Если в системе включено «уменьшить движение», интерфейс остаётся
- * оформленным, но не двигается: анимации гасятся, переходы мгновенны.
- */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  .card:hover,
-  .btn:hover:not(:disabled),
-  .abil:hover,
-  .prof-row:hover,
-  .player-row:hover,
-  .token-row:hover,
-  .dice__row:hover {
-    transform: none;
-  }
-}
-
-/* ---------------------------------------------------------------- Печать */
-
-/*
- * Игроки держат лист рядом с кубиками: тёмный экран за столом не годится, а
- * отдельная бумажка расходится с тем, что в приложении. Поэтому на печать
- * уходит только сам лист, белым по белому, без шапки стола и панелей.
- *
- * Цвета заданы прямо здесь, а не взяты из темы: переменные темы ведут к
- * тёмному фону, и на бумаге получился бы чёрный прямоугольник.
- */
-@media print {
-  @page {
-    size: A4;
-    margin: 12mm;
-  }
-
-  html, body {
-    background: #fff !important;
-    color: #101010 !important;
-  }
-
-  /* Всё, кроме листа, на бумагу не попадает. */
-  body * {
-    visibility: hidden;
-  }
-
-  .sheet,
-  .sheet * {
-    visibility: visible;
-  }
-
-  .sheet {
-    position: absolute;
-    inset: 0;
-    width: auto !important;
-    max-height: none;
-    overflow: visible;
-    gap: 8px;
-  }
-
-  /* Кнопки и служебные подписи на бумаге бессмысленны. */
-  .sheet__head,
-  .avatar-pick__side {
-    display: none !important;
-  }
-
-  .sheet__col,
-  .box,
-  .abil,
-  .prof-row {
-    break-inside: avoid;
-    box-shadow: none;
-    border-color: #bbb !important;
-    background: #fff !important;
-  }
-
-  .box__title,
-  .sheet__title,
-  .field__label,
-  .abil__name {
-    color: #101010 !important;
-  }
-
-  /* Пустые поля и заглушки на бумаге не нужны: печатается то, что вписано. */
-  .avatar-pick__preview,
-  .avatar-pick {
-    display: none !important;
-  }
-
-  input, textarea {
-    border-color: transparent !important;
-    background: transparent !important;
-    color: #101010 !important;
-  }
-
-  .abil__mod {
-    color: #101010 !important;
-  }
-}
 /* ------------------------------------------------- Спасброски смерти */
 
 .death-saves {
@@ -3086,26 +2957,9 @@ body::after {
 }
 
 /* Новые движения не должны спорить с системной настройкой «меньше движения». */
-@media (prefers-reduced-motion: reduce) {
-  .home__brand::before,
-  .map-empty::before {
-    animation: none !important;
-  }
 
-  .dice__last-value.is-pop {
-    animation: none !important;
-  }
-}
 
-@media print {
-  /* Туман на бумаге не нужен: распечатка карты делается без стола. */
-  .map-fog,
-  .map-light,
-  .map-walls,
-  .fog-bar {
-    display: none !important;
-  }
-}
+
 
 /* ==========================================================================
  * Лист персонажа: пергамент.
@@ -3616,11 +3470,7 @@ body::after {
   font-style: italic;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hit-die__out.is-pop .hit-die__value {
-    animation: none !important;
-  }
-}
+
 
 .sheet .select {
   cursor: pointer;
@@ -3719,24 +3569,7 @@ body::after {
   background: rgba(112, 78, 38, 0.55);
 }
 
-@media print {
-  /* На бумаге сам лист белый: пергаментная заливка съедала бы картридж. */
-  .sheet {
-    padding: 0 !important;
-    background: #fff !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    font-family: var(--font);
-  }
 
-  .sheet::before {
-    display: none !important;
-  }
-
-  .hit-die {
-    display: none !important;
-  }
-}
 
 /* Двери и окна на стенах: сервер держит метку на стене, отрисовка показывает
    то же, что считают свет и зрение. Дверь рисуется цельной линией, открытая

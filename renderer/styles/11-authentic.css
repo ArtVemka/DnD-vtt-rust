@@ -1,8 +1,9 @@
 /* ==================================================================
  * Атмосферный слой: материалы, объём, закладки и дневник бросков.
  *
- * Файл подключается после 10-perf-mode.css: офисный режим гасит тени и
- * фильтры через !important, а минимализм отключает текстуры ниже.
+ * Файл подключается после 10-perf-mode.css: офисный режим и минимализм
+ * гасят тени и текстуры там же, через !important (единственное место,
+ * где он разрешён).
  * Все цвета берутся из токенов, чтобы не спорить с палитрами и проверкой
  * контраста.
  *
@@ -439,118 +440,6 @@ body {
 .dialog__title {
   font-family: var(--font-title);
   text-shadow: 0 1px 0 var(--mat-shadow);
-}
-
-/* --------------------------------------------------- Минимализм */
-
-/* Минимализм оставляет палитру, но убирает материал, объём и рукопись. */
-[data-focus='on'] {
-  --font-title: var(--font);
-  --font-num: var(--font);
-  --font-hand: var(--font);
-  --font-fantasy: var(--font);
-  --mat-texture-desk: none;
-  --mat-texture-surface: none;
-  --mat-texture-button: none;
-  --mat-texture-accent: none;
-}
-
-[data-focus='on'] body,
-[data-focus='on'] .panel,
-[data-focus='on'] .card,
-[data-focus='on'] .tabs,
-[data-focus='on'] .topbar,
-[data-focus='on'] .modal,
-[data-focus='on'] .dialog,
-[data-focus='on'] .dice__history,
-[data-focus='on'] .dice__quick-btn,
-[data-focus='on'] .btn,
-[data-focus='on'] .input,
-[data-focus='on'] .textarea,
-[data-focus='on'] .select,
-[data-focus='on'] .field__input {
-  background-image: none !important;
-}
-
-[data-focus='on'] .panel,
-[data-focus='on'] .card,
-[data-focus='on'] .tabs,
-[data-focus='on'] .topbar,
-[data-focus='on'] .modal,
-[data-focus='on'] .dialog,
-[data-focus='on'] .dice__quick-btn,
-[data-focus='on'] .btn {
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-[data-focus='on'] .card {
-  background: var(--surface);
-  color: var(--text);
-}
-
-/* В плоском режиме акцент остаётся, но без металла и объёма: иначе тёмные
-   чернила ложатся на тёмную заливку и подпись исчезает. */
-[data-focus='on'] .btn--accent {
-  background-color: var(--accent);
-  color: var(--mat-paper-ink);
-}
-
-[data-focus='on'] .tabs__btn.is-active {
-  background-color: var(--accent-soft);
-  color: var(--text);
-}
-
-[data-focus='on'] .tabs__btn {
-  background-image: none !important;
-  box-shadow: none !important;
-  transform: none !important;
-}
-
-[data-focus='on'] .card .card__icon {
-  background: var(--surface-3);
-  color: var(--text);
-}
-
-[data-focus='on'] .card__title {
-  color: var(--text);
-}
-
-[data-focus='on'] .card__text {
-  color: var(--muted);
-}
-
-[data-focus='on'] .dice__history {
-  background: var(--surface-2);
-  color: var(--text);
-  font-family: var(--font);
-}
-
-[data-focus='on'] .dice__row,
-[data-focus='on'] .dice__row-name,
-[data-focus='on'] .dice__row-time,
-[data-focus='on'] .dice__row-die,
-[data-focus='on'] .dice__row-result {
-  color: var(--text);
-}
-
-/* ------------------------------------------------------ Офисный ПК */
-
-html[data-perf='on'] body,
-html[data-perf='on'] .panel,
-html[data-perf='on'] .card,
-html[data-perf='on'] .tabs,
-html[data-perf='on'] .topbar,
-html[data-perf='on'] .modal,
-html[data-perf='on'] .dialog,
-html[data-perf='on'] .dice__history,
-html[data-perf='on'] .dice__quick-btn,
-html[data-perf='on'] .btn,
-html[data-perf='on'] .input,
-html[data-perf='on'] .textarea,
-html[data-perf='on'] .select,
-html[data-perf='on'] .field__input {
-  background-image: none !important;
 }
 
 @media (max-width: 760px) {

@@ -517,7 +517,6 @@
 @media (max-width: 1500px) {
   .layout {
     --left-col: 268px;
-    --right-default: 350px;
   }
 }
 

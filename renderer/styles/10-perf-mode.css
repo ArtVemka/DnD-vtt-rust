@@ -35,3 +35,283 @@ html[data-low='on'] .map-light,
 html[data-low='on'] .map-glow {
   display: none;
 }
+
+/* ==================================================================
+ * Фазa 3: сюда переехали гасители движения, печать и kill-режимы из
+ * 08-theme-layer.css и 11-authentic.css. Здесь !important разрешён: эти
+ * правила обязаны перебивать оформление слоёв 09–16.
+ * ================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  body::before,
+  [data-theme] .panel__title,
+  [data-theme] .home__title,
+  [data-theme='par'] .panel__title::before,
+  .map-decor__strand,
+  .map-decor__mark,
+  .dice__tumbler-die,
+  .dice__tumbler::after,
+  .dice__last-value.is-pop {
+    animation: none !important;
+  }
+  .map-decor__strand {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .card:hover,
+  .btn:hover:not(:disabled),
+  .abil:hover,
+  .prof-row:hover,
+  .player-row:hover,
+  .token-row:hover,
+  .dice__row:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home__brand::before,
+  .map-empty::before {
+    animation: none !important;
+  }
+
+  .dice__last-value.is-pop {
+    animation: none !important;
+  }
+}
+
+/* --------------------------------------------------- Минимализм */
+
+/* Минимализм оставляет палитру, но убирает материал, объём и рукопись. */
+[data-focus='on'] {
+  --font-title: var(--font);
+  --font-num: var(--font);
+  --font-hand: var(--font);
+  --font-fantasy: var(--font);
+  --mat-texture-desk: none;
+  --mat-texture-surface: none;
+  --mat-texture-button: none;
+  --mat-texture-accent: none;
+}
+
+[data-focus='on'] body,
+[data-focus='on'] .panel,
+[data-focus='on'] .card,
+[data-focus='on'] .tabs,
+[data-focus='on'] .topbar,
+[data-focus='on'] .modal,
+[data-focus='on'] .dialog,
+[data-focus='on'] .dice__history,
+[data-focus='on'] .dice__quick-btn,
+[data-focus='on'] .btn,
+[data-focus='on'] .input,
+[data-focus='on'] .textarea,
+[data-focus='on'] .select,
+[data-focus='on'] .field__input {
+  background-image: none !important;
+}
+
+[data-focus='on'] .panel,
+[data-focus='on'] .card,
+[data-focus='on'] .tabs,
+[data-focus='on'] .topbar,
+[data-focus='on'] .modal,
+[data-focus='on'] .dialog,
+[data-focus='on'] .dice__quick-btn,
+[data-focus='on'] .btn {
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+[data-focus='on'] .card {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* В плоском режиме акцент остаётся, но без металла и объёма: иначе тёмные
+   чернила ложатся на тёмную заливку и подпись исчезает. */
+[data-focus='on'] .btn--accent {
+  background-color: var(--accent);
+  color: var(--mat-paper-ink);
+}
+
+[data-focus='on'] .tabs__btn.is-active {
+  background-color: var(--accent-soft);
+  color: var(--text);
+}
+
+[data-focus='on'] .tabs__btn {
+  background-image: none !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+[data-focus='on'] .card .card__icon {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+[data-focus='on'] .card__title {
+  color: var(--text);
+}
+
+[data-focus='on'] .card__text {
+  color: var(--muted);
+}
+
+[data-focus='on'] .dice__history {
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+[data-focus='on'] .dice__row,
+[data-focus='on'] .dice__row-name,
+[data-focus='on'] .dice__row-time,
+[data-focus='on'] .dice__row-die,
+[data-focus='on'] .dice__row-result {
+  color: var(--text);
+}
+
+/* ------------------------------------------------------ Офисный ПК */
+
+html[data-perf='on'] body,
+html[data-perf='on'] .panel,
+html[data-perf='on'] .card,
+html[data-perf='on'] .tabs,
+html[data-perf='on'] .topbar,
+html[data-perf='on'] .modal,
+html[data-perf='on'] .dialog,
+html[data-perf='on'] .dice__history,
+html[data-perf='on'] .dice__quick-btn,
+html[data-perf='on'] .btn,
+html[data-perf='on'] .input,
+html[data-perf='on'] .textarea,
+html[data-perf='on'] .select,
+html[data-perf='on'] .field__input {
+  background-image: none !important;
+}
+
+
+
+/* ==================================================================
+ * Фазa 3: сюда переехали гасители движения, печать и kill-режимы из
+ * 08-theme-layer.css и 11-authentic.css. Здесь !important разрешён: эти
+ * правила обязаны перебивать оформление слоёв 09–16.
+ * ================================================================== */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  html, body {
+    background: #fff !important;
+    color: #101010 !important;
+  }
+
+  /* Всё, кроме листа, на бумагу не попадает. */
+  body * {
+    visibility: hidden;
+  }
+
+  .sheet,
+  .sheet * {
+    visibility: visible;
+  }
+
+  .sheet {
+    position: absolute;
+    inset: 0;
+    width: auto !important;
+    max-height: none;
+    overflow: visible;
+    gap: 8px;
+  }
+
+  /* Кнопки и служебные подписи на бумаге бессмысленны. */
+  .sheet__head,
+  .avatar-pick__side {
+    display: none !important;
+  }
+
+  .sheet__col,
+  .box,
+  .abil,
+  .prof-row {
+    break-inside: avoid;
+    box-shadow: none;
+    border-color: #bbb !important;
+    background: #fff !important;
+  }
+
+  .box__title,
+  .sheet__title,
+  .field__label,
+  .abil__name {
+    color: #101010 !important;
+  }
+
+  /* Пустые поля и заглушки на бумаге не нужны: печатается то, что вписано. */
+  .avatar-pick__preview,
+  .avatar-pick {
+    display: none !important;
+  }
+
+  input, textarea {
+    border-color: transparent !important;
+    background: transparent !important;
+    color: #101010 !important;
+  }
+
+  .abil__mod {
+    color: #101010 !important;
+  }
+}
+
+@media print {
+  /* Туман на бумаге не нужен: распечатка карты делается без стола. */
+  .map-fog,
+  .map-light,
+  .map-walls,
+  .fog-bar {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hit-die__out.is-pop .hit-die__value {
+    animation: none !important;
+  }
+}
+
+@media print {
+  /* На бумаге сам лист белый: пергаментная заливка съедала бы картридж. */
+  .sheet {
+    padding: 0 !important;
+    background: #fff !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    font-family: var(--font);
+  }
+
+  .sheet::before {
+    display: none !important;
+  }
+
+  .hit-die {
+    display: none !important;
+  }
+}
+
