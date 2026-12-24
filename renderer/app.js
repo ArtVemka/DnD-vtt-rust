@@ -4573,7 +4573,8 @@ let chosenSheetId = null;
     }
     if (section.key === 'actors') {
       const favorite = group.members.some((member) => member.favorite);
-      const star = el('button', `adv-fav${favorite ? ' is-on' : ''}`, favorite ? '★' : '☆');
+      const star = el('button', `adv-fav${favorite ? ' is-on' : ''}`);
+      star.appendChild(window.DnDIcons.use('star'));
       star.type = 'button';
       star.title = favorite ? 'Убрать из избранного' : 'В избранное';
       star.setAttribute('aria-label', star.title);
@@ -6730,7 +6731,8 @@ let chosenSheetId = null;
 
     const head = el('div', 'scenes__head');
     head.appendChild(el('div', 'modal__title', 'Сцены'));
-    const closeButton = el('button', 'btn btn--ghost btn--tiny', '✕');
+    const closeButton = el('button', 'btn btn--ghost btn--tiny btn--icon');
+    closeButton.appendChild(window.DnDIcons.use('x'));
     closeButton.type = 'button';
     closeButton.title = 'Закрыть';
     closeButton.setAttribute('aria-label', 'Закрыть сцены');

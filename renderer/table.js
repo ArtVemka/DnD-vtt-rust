@@ -2831,7 +2831,8 @@
         });
         row.appendChild(toggle);
 
-        const remove = el('button', 'btn btn--tiny btn--danger', '✕');
+        const remove = el('button', 'btn btn--tiny btn--danger btn--icon');
+        remove.appendChild(window.DnDIcons.use('x'));
         remove.type = 'button';
         remove.title = 'Убрать источник света';
         remove.addEventListener('click', () => {
@@ -4181,7 +4182,8 @@
           }
         });
         row.appendChild(ambience);
-        const remove = el('button', 'btn btn--tiny btn--danger', '✕');
+        const remove = el('button', 'btn btn--tiny btn--danger btn--icon');
+        remove.appendChild(window.DnDIcons.use('x'));
         remove.type = 'button';
         remove.title = 'Убрать с саундборда';
         remove.addEventListener('click', () => {
@@ -6548,8 +6550,8 @@
       this.root.appendChild(log);
 
       const form = el('form', 'chat__form');
-      const input = el('input', 'input');
-      input.type = 'text';
+      const input = el('textarea', 'input chat__input');
+      input.rows = 1;
       input.placeholder = 'Сообщение…';
       input.maxLength = DnD.LIMITS.maxChatLength;
       this.input = input;
@@ -6557,11 +6559,13 @@
 
       // Хендаут картинкой: мастер показывает письмо, портрет или обрывок
       // карты. Игроку кнопка не нужна, поэтому её видимость решает коннектор.
-      const attach = el('button', 'btn btn--ghost btn--tiny chat__attach', '📎');
+      const attach = el('button', 'btn btn--ghost btn--tiny btn--icon chat__attach');
       attach.type = 'button';
       attach.title = 'Прикрепить изображение';
       attach.setAttribute('aria-label', 'Прикрепить изображение');
       attach.hidden = true;
+      attach.appendChild(window.DnDIcons.use('paperclip'));
+      attach.appendChild(el('span', 'btn__label', 'Прикрепить изображение'));
       this.attachButton = attach;
       form.appendChild(attach);
 
@@ -6606,8 +6610,11 @@
       this.toSelect = to;
       form.appendChild(to);
 
-      const send = el('button', 'btn btn--accent', 'Отправить');
+      const send = el('button', 'btn btn--accent btn--icon chat__send');
       send.type = 'submit';
+      send.title = 'Отправить сообщение';
+      send.appendChild(window.DnDIcons.use('send'));
+      send.appendChild(el('span', 'btn__label', 'Отправить'));
       form.appendChild(send);
       form.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -6743,6 +6750,22 @@
       if (this.clearButton) {
         this.clearButton.hidden = !(this.handlers.canManage && this.handlers.canManage());
       }
+      // Пустое состояние чата: заголовок, подсказка и CTA — справка по
+      // слэш-командам уходит в существующий /help.
+      if (!history.length && (query === undefined || !query)) {
+        const empty = el('div', 'chat__empty');
+        empty.appendChild(el('div', 'chat__empty-title', 'Чат молчит'));
+        empty.appendChild(el('div', 'chat__empty-hint',
+          'Реплики, броски и шёпот появятся здесь.'));
+        const help = el('button', 'btn btn--ghost btn--tiny', 'Справка по командам');
+        help.type = 'button';
+        help.addEventListener('click', () => {
+          if (this.handlers.onSend) this.handlers.onSend('/help');
+        });
+        empty.appendChild(help);
+        this.log.replaceChildren(empty);
+        return;
+      }
       // Собираем ленту в фрагмент и вставляем один раз: appendChild в цикле
       // заставляет браузер пересчитывать раскладку на каждую строку. Заодно
       // не гоняем поиск по всей ленте после каждого сообщения.
@@ -6768,6 +6791,10 @@
       if (parent === this.log) row.classList.add('chat__msg--new');
       if (message.id) row.dataset.messageId = message.id;
       if (message.role === 'dm') row.classList.add('chat__msg--dm');
+      // Свои сообщения читаются как свои: подложка вместо чистого поля.
+      if (typeof this.handlers.isOwn === 'function' && this.handlers.isOwn(message)) {
+        row.classList.add('chat__msg--own');
+      }
       if (message.whisper) row.classList.add('chat__msg--whisper');
       // Служебные объявления стола, например о режиме боя: их пишет сервер, а
       // не человек, и подпись автора у них лишняя.

@@ -1118,10 +1118,6 @@ body > * {
   background: var(--hover-wash);
 }
 
-/* Реплика мастера — золотой край: за столом видно, кто говорит. */
-.chat__msg--dm {
-  border-left-color: var(--gold);
-}
 
 /* Объявления стола, их пишет сервер: режим боя, начало и конец партии.
    От реплик отличаются рамкой и отсутствием автора. */
@@ -1220,8 +1216,6 @@ body > * {
   transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 
-.toast--ok { border-left-color: var(--ok); }
-.toast--error { border-left-color: var(--danger); }
 
 /* ---------------------------------------------------------------- Модалки */
 
@@ -1505,14 +1499,7 @@ body::after {
   scrollbar-color: var(--border-strong) transparent;
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
 
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);

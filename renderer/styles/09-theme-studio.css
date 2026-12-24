@@ -433,15 +433,7 @@
   );
 }
 
-.btn--danger {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
-}
 
-.btn--danger:hover:not(:disabled) {
-  background: var(--danger-hover);
-}
 
 /* Трактир: тёмные дубовые доски с тёплой засветкой сверху. */
 [data-theme='traktir'] .panel,
