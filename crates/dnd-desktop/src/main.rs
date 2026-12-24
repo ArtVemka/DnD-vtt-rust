@@ -571,6 +571,23 @@ async fn campaign_pack_import(state: State<'_, AppState>) -> Result<Value, Strin
     }
 }
 
+/// Импорт .dndpack, переданного байтами из рендерера (drag & drop на окно):
+/// тот же import_pack, только путь не нужен, архив приходит через IPC.
+#[tauri::command]
+async fn campaign_pack_import_data(state: State<'_, AppState>, bytes: Vec<u8>) -> Result<Value, String> {
+    if bytes.is_empty() {
+        return Ok(fail("Пустой архив"));
+    }
+    let store = match state.store() {
+        Ok(store) => store,
+        Err(error) => return Ok(fail(error)),
+    };
+    match store.import_pack(&bytes) {
+        Ok(campaign) => Ok(json!({ "ok": true, "campaign": campaign })),
+        Err(error) => Ok(fail(format!("Не удалось импортировать .dndpack: {error}"))),
+    }
+}
+
 #[tauri::command]
 fn campaign_backup_info(state: State<'_, AppState>) -> Value {
     let Some(campaign) = current_campaign(&state) else {
@@ -1039,6 +1056,7 @@ fn main() {
             campaign_import,
             campaign_pack_export,
             campaign_pack_import,
+            campaign_pack_import_data,
             campaign_backup_info,
             campaign_restore_backup,
             campaign_delete,

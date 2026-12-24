@@ -497,3 +497,26 @@ html[data-density='compact'] .chat__input {
   color: var(--ink-faint);
   text-align: center;
 }
+
+/* ------------------------------------------------- Drag & drop на окно */
+
+/* Пункт бэклога P0-4: рамка-подсказка поверх стола, отпустил — файл ушёл
+   в существующие потоки загрузки (карта, саундборд, импорт .dndpack). */
+
+body.is-dragging::after {
+  content: 'Отпустите файл: картинка — карта, звук — саундборд, .dndpack — импорт';
+  position: fixed;
+  inset: 12px;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-deep) 72%, transparent);
+  color: var(--ink);
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+}

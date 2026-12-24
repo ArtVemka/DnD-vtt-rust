@@ -303,3 +303,22 @@
   font-size: 12px;
   line-height: 1;
 }
+
+/* Состояние ошибки справочника (триада состояний, бэклог P0-3): раньше
+   ошибка показывалась тостом и подменялась «ничего не найдено». */
+
+.dndsu-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+
+.dndsu-error__text {
+  font-size: 12px;
+  color: var(--ink);
+}

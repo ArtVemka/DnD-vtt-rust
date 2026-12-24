@@ -2839,6 +2839,7 @@ let chosenSheetId = null;
     card: null,
     loaded: false,
     busy: false,
+    error: null,
     searchTimer: 0
   };
 
@@ -2911,6 +2912,16 @@ let chosenSheetId = null;
     const list = $('#tab-dndsu .dndsu-list');
     if (!list) return;
     list.innerHTML = '';
+    if (dndsuState.error) {
+      const box = el('div', 'dndsu-error');
+      box.appendChild(el('div', 'dndsu-error__text', dndsuState.error));
+      const retry = el('button', 'btn btn--tiny', 'Повторить');
+      retry.type = 'button';
+      retry.addEventListener('click', dndsuRunSearch);
+      box.appendChild(retry);
+      list.appendChild(box);
+      return;
+    }
     const shown = dndsuState.entries.slice(0, 200);
     if (!shown.length) {
       list.appendChild(el('div', 'dndsu-empty', dndsuState.query
@@ -2928,6 +2939,7 @@ let chosenSheetId = null;
   async function dndsuRunSearch() {
     if (dndsuState.busy) return;
     dndsuState.busy = true;
+    dndsuState.error = null;
     const result = await emitAck('dndsu_search', {
       category: dndsuState.category,
       query: dndsuState.query,
@@ -2936,8 +2948,8 @@ let chosenSheetId = null;
     dndsuState.busy = false;
     if (!result || !result.ok) {
       dndsuState.entries = [];
+      dndsuState.error = (result && result.error) || 'Поиск не сработал. Проверьте сеть и обновите базу.';
       dndsuRenderList();
-      if (result && result.error) toast(result.error, 'error');
       return;
     }
     dndsuState.entries = Array.isArray(result.entries) ? result.entries : [];
@@ -6476,6 +6488,90 @@ let chosenSheetId = null;
 
   /** Модальное окно поиска: открывается кнопкой и Ctrl+K. */
   /**
+   * Drag & drop на окно (бэклог P0-4): картинка — карта, звук — саундборд,
+   * .dndpack/.zip — импорт ваншота. Пути файлов не нужны: карта и звук
+   * уходят data-URL'ом, архив байтами в нативный import_pack.
+   */
+  function setupDragDrop() {
+    let depth = 0;
+    const hasFiles = (event) => Boolean(event.dataTransfer
+      && [...event.dataTransfer.types].includes('Files'));
+    document.addEventListener('dragenter', (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      depth += 1;
+      document.body.classList.add('is-dragging');
+    });
+    document.addEventListener('dragover', (event) => {
+      if (hasFiles(event)) event.preventDefault();
+    });
+    document.addEventListener('dragleave', () => {
+      depth = Math.max(0, depth - 1);
+      if (!depth) document.body.classList.remove('is-dragging');
+    });
+    document.addEventListener('drop', (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      depth = 0;
+      document.body.classList.remove('is-dragging');
+      const file = event.dataTransfer.files[0];
+      if (file) handleDroppedFile(file);
+    });
+  }
+
+  async function handleDroppedFile(file) {
+    const name = file.name || 'файл';
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    const isImage = /^image\//.test(file.type)
+      || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext);
+    const isAudio = /^audio\//.test(file.type)
+      || ['mp3', 'ogg', 'wav', 'm4a', 'flac'].includes(ext);
+    const isPack = ['zip', 'dndpack'].includes(ext);
+    if (isImage) {
+      if (app.role !== 'dm') return toast('Карты загружает только мастер', 'error');
+      const type = (mapView && mapView.viewedMap) || app.room.activeMap || 'battle';
+      const read = await readImageFile(file);
+      if (read.canceled) return;
+      if (read.error) return toast(read.error, 'error');
+      emit('uploadMap', { type, image: read.dataUrl, name: read.name || name });
+      toast(`Карта «${read.name || name}» загружена`, 'ok');
+      return;
+    }
+    if (isAudio) {
+      if (app.role !== 'dm') return toast('Звуки на саундборд добавляет только мастер', 'error');
+      const maxBytes = (window.DnD && DnD.LIMITS && DnD.LIMITS.maxAudioBytes) || 8 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        return toast(`«${name}» весит ${(file.size / 1048576).toFixed(1)} МБ, лимит ${Math.round(maxBytes / 1048576)} МБ`, 'error');
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        emit('uploadSound', { name, sound: String(reader.result) });
+        toast(`«${name}» на саундборде`, 'ok');
+      };
+      reader.onerror = () => toast(`Не удалось прочитать «${name}»`, 'error');
+      reader.readAsDataURL(file);
+      return;
+    }
+    if (isPack) {
+      if (!window.desktop || typeof window.desktop.importPackData !== 'function') {
+        return toast('Импорт архива доступен в приложении на компьютере', 'error');
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        toast('Импортируем ваншот…');
+        const result = await window.desktop.importPackData(new Uint8Array(reader.result));
+        if (!result || !result.ok) {
+          return toast((result && result.error) || 'Не удалось импортировать .dndpack', 'error');
+        }
+        toast(`Ваншот «${(result.campaign && result.campaign.name) || name}» импортирован`, 'ok');
+        await refreshCampaignList();
+      };
+      reader.onerror = () => toast(`Не удалось прочитать «${name}»`, 'error');
+      reader.readAsArrayBuffer(file);
+    }
+  }
+
+  /**
    * Команды палитры (Ctrl+K): кубики, бой, туман, темы и действия стола.
    * Список намеренно короткий: палитра заменяет частые операции, а не все
    * кнопки тулбаров.
@@ -9166,6 +9262,7 @@ const gridRow = el('div', 'settings__row');
     setupTabHotkeys();
     restoreActiveTab();
     registerPaletteCommands();
+    setupDragDrop();
 
     desktop.onCampaignSaved(({ meta, reason }) => {
       app.campaign = meta;

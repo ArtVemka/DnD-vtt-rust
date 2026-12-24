@@ -76,6 +76,33 @@ async function evaluate(client, expression) {
     const page = await pageTarget();
     client = cdp(page.webSocketDebuggerUrl);
     await client.ready;
+    // Отдельная страница приложения (например, ui-gallery.html): не ждём
+    // стол и мост, просто навигируемся и снимаем кадр.
+    if (process.env.DND_UI_PAGE) {
+      await client.send('Page.navigate', { url: process.env.DND_UI_PAGE });
+      await sleep(1500);
+      // Бут приложения иногда доводит редирект после навигации: для галереи
+      // проверяем карточки и навигируемся ещё раз, если страница не доехала.
+      if (/ui-gallery/.test(process.env.DND_UI_PAGE)) {
+        for (let i = 0; i < 10; i += 1) {
+          const gal = await evaluate(client, `document.querySelectorAll('.gal-card').length`);
+          if (gal > 0) break;
+          await client.send('Page.navigate', { url: process.env.DND_UI_PAGE });
+          await sleep(1200);
+        }
+      }
+      const size = (process.env.DND_UI_SIZE || '').split('x').map(Number);
+      if (size.length === 2 && size[0] && size[1]) {
+        await client.send('Emulation.setDeviceMetricsOverride', {
+          width: size[0], height: size[1], deviceScaleFactor: 1, mobile: false
+        });
+      }
+      await sleep(500);
+      const shot = await client.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));
+      console.log(out);
+      return;
+    }
     for (let i = 0; i < 60; i += 1) {
       const ready = await evaluate(
         client,
