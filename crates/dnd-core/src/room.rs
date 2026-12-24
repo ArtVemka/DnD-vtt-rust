@@ -97,6 +97,7 @@ pub struct RoomState {
     pub soundboard: Vec<Value>,
     pub pending_reactions: Vec<Value>,
     pub undo_stack: Vec<Value>,
+    pub redo_stack: Vec<Value>,
     pub adventure: Option<Value>,
     /// Live sockets per player. Not serialized: connections die with the process.
     pub sockets: BTreeMap<String, HashSet<String>>,
@@ -206,6 +207,7 @@ impl RoomState {
             soundboard: Vec::new(),
             pending_reactions: Vec::new(),
             undo_stack: Vec::new(),
+            redo_stack: Vec::new(),
             adventure: None,
             sockets: BTreeMap::new(),
         };
@@ -596,6 +598,8 @@ impl RoomState {
 
         json!({
             "campaign": campaign_view,
+            "undoDepth": self.undo_stack.len(),
+            "redoDepth": self.redo_stack.len(),
             "adventure": if is_dm { self.adventure.clone().unwrap_or(Value::Null) } else { Value::Null },
             "players": self.player_list(PlayerListOptions {
                 include_tokens: true,

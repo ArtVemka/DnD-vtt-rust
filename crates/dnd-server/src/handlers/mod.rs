@@ -43,10 +43,11 @@ fn allow_rate(table: &Table, socket_id: &str) -> bool {
     entry.count <= RATE_LIMIT_PER_SEC
 }
 
-/// Снимок отменяемого состояния перед действием ДМ (стек до 20 кадров).
-/// Единственная копия: её используют maps/tokens/journal/sheets/misc/combat.
-pub(super) fn push_undo(room: &mut RoomState) {
-    let snapshot = json!({
+/// Снимок отменяемого состояния. Единственная копия: её используют
+/// push_undo и стеки undo/redo (перед переключением стека текущее
+/// состояние кладётся в обратный стек).
+pub(super) fn current_snapshot(room: &RoomState) -> Value {
+    json!({
         "maps": room.maps.clone(),
         "tokens": room.tokens.clone(),
         "initiative": room.initiative.clone(),
@@ -59,9 +60,15 @@ pub(super) fn push_undo(room: &mut RoomState) {
         "gameTime": room.game_time.clone(),
         "calendarMonths": room.calendar_months.clone(),
         "calendarEvents": room.calendar_events.clone(),
-    });
-    room.undo_stack.push(snapshot);
-    if room.undo_stack.len() > 20 {
+    })
+}
+
+/// Снимок перед действием ДМ (стек до 50 кадров). Новое действие
+/// обнуляет redo-стек.
+pub(super) fn push_undo(room: &mut RoomState) {
+    room.redo_stack.clear();
+    room.undo_stack.push(current_snapshot(room));
+    if room.undo_stack.len() > 50 {
         room.undo_stack.remove(0);
     }
 }

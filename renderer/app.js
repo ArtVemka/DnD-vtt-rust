@@ -155,13 +155,22 @@ let chosenSheetId = null;
     return node;
   }
 
-  function toast(message, kind = 'info', timeout = 4200) {
+  function toast(message, kind = 'info', timeout = 4200, action = null) {
     const root = $('#toasts');
     if (!root) return;
     // Больше трёх плашек одновременно закрывали бы стол; старые уходят
     // раньше своего срока, но остаются в истории чата, если это важно.
     while (root.children.length >= 3) root.firstElementChild.remove();
     const node = el('div', `toast toast--${kind}`, message);
+    if (action) {
+      const btn = el('button', 'toast__action', action.label);
+      btn.type = 'button';
+      btn.addEventListener('click', () => {
+        node.remove();
+        action.run();
+      });
+      node.appendChild(btn);
+    }
     root.appendChild(node);
     setTimeout(() => {
       node.classList.add('is-out');
@@ -1447,6 +1456,8 @@ let chosenSheetId = null;
       requestedSheets.clear();
       app.room = roomFromState(state);
       app.campaign = state.campaign || app.campaign;
+      window.__lastState = state;
+      syncUndoButtons(state);
       // Приключение приходит только мастеру; игроку сервер шлёт null.
       app.adventure = state.adventure || null;
       // Тренировочный стол — не настоящая игра: адрес и имя в нём запоминать
@@ -1486,6 +1497,8 @@ let chosenSheetId = null;
     // что и при входе, иначе окно осталось бы со старыми данными.
     socket.on('stateReload', (state) => {
       app.room = roomFromState(state);
+      window.__lastState = state;
+      syncUndoButtons(state);
       app.adventure = state.adventure || null;
       syncReactionPrompts(state.reactions);
       renderAll();
@@ -5096,6 +5109,7 @@ let chosenSheetId = null;
     $('#addresses-panel').hidden = !isDm;
     $('#journal-panel').hidden = !isDm || app.training;
     $('#btn-undo').hidden = !isDm;
+    $('#btn-redo').hidden = !isDm;
     renderJournalPanel();
     renderInventoryPanel();
     renderRollRequests();
@@ -8818,11 +8832,13 @@ const gridRow = el('div', 'settings__row');
         openShortcuts();
         return;
       }
-      // Ctrl+Z — отмена последнего действия мастера (undo-стек сервера).
-      if ((event.ctrlKey || event.metaKey) && !event.shiftKey
-        && event.key.toLowerCase() === 'z' && !typing && app.role === 'dm') {
+      // Ctrl+Z — отмена последнего действия мастера (undo-стек сервера),
+      // Ctrl+Shift+Z — возврат.
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z'
+        && !typing && app.role === 'dm') {
         event.preventDefault();
-        undoDmAction();
+        if (event.shiftKey) redoDmAction();
+        else undoDmAction();
         return;
       }
       if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -8922,9 +8938,35 @@ const gridRow = el('div', 'settings__row');
       if (!result || !result.ok) {
         return toast((result && result.error) || 'Нечего отменять', 'error');
       }
-      toast('Действие отменено', 'ok');
+      toast('Действие отменено', 'ok', 5000, { label: 'Вернуть', run: redoDmAction });
     });
   }
+
+  /** Возврат отменённого действия (redo-стек сервера). */
+  function redoDmAction() {
+    if (!app.socket || !app.connected) return toast('Нет соединения со столом', 'error');
+    app.socket.emit('redoDmAction', {}, (result) => {
+      if (!result || !result.ok) {
+        return toast((result && result.error) || 'Нечего возвращать', 'error');
+      }
+      toast('Действие возвращено', 'ok', 5000, { label: 'Отменить', run: undoDmAction });
+    });
+  }
+
+  /** Кнопки undo/redo включаются по глубине стеков из снимка сервера. */
+  function syncUndoButtons(state) {
+    const undoBtn = $('#btn-undo');
+    const redoBtn = $('#btn-redo');
+    if (!undoBtn || !redoBtn || app.role !== 'dm') return;
+    undoBtn.disabled = !(state && state.undoDepth > 0);
+    redoBtn.disabled = !(state && state.redoDepth > 0);
+  }
+
+  // Хук дымового теста (tools/ui-smoke.mjs): свежий снимок и сокет.
+  window.__dnd = {
+    get state() { return window.__lastState; },
+    get socket() { return app.socket; }
+  };
 
   async function leaveTable() {
     if (app.role === 'dm' && app.host) {
@@ -9185,6 +9227,7 @@ const gridRow = el('div', 'settings__row');
     $('#btn-leave').addEventListener('click', leaveTable);
     $('#btn-search').addEventListener('click', openSearch);
     $('#btn-undo').addEventListener('click', undoDmAction);
+    $('#btn-redo').addEventListener('click', redoDmAction);
     $('#timer-chip').addEventListener('click', async () => {
       if (app.role !== 'dm' || app.training) return;
       const left = timerLeft();

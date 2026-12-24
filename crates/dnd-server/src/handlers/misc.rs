@@ -19,7 +19,7 @@ use socketioxide::SocketIo;
 use socketioxide::extract::{AckSender, Data, SocketRef};
 use uuid::Uuid;
 
-use super::{now_ms, push_undo, require_dm, require_joined, session_of, viewer_of};
+use super::{current_snapshot, now_ms, push_undo, require_dm, require_joined, session_of, viewer_of};
 use crate::table::Table;
 
 static NULL: Value = Value::Null;
@@ -350,10 +350,7 @@ fn tick_conditions_for_hours(tokens: &mut [Value], hours: i64) -> Vec<Value> {
 // Undo
 // ---------------------------------------------------------------------------
 
-fn undo_last(room: &mut RoomState) -> bool {
-    let Some(data) = room.undo_stack.pop() else {
-        return false;
-    };
+fn restore_from_snapshot(room: &mut RoomState, data: &Value) {
     if let Some(value) = data.get("maps") {
         room.maps = value.clone();
     }
@@ -390,6 +387,29 @@ fn undo_last(room: &mut RoomState) -> bool {
     if let Some(value) = data.get("activeMapId") {
         room.active_map_id = value.as_str().map(str::to_string);
     }
+}
+
+fn undo_last(room: &mut RoomState) -> bool {
+    let Some(data) = room.undo_stack.pop() else {
+        return false;
+    };
+    room.redo_stack.push(current_snapshot(room));
+    if room.redo_stack.len() > 50 {
+        room.redo_stack.remove(0);
+    }
+    restore_from_snapshot(room, &data);
+    true
+}
+
+fn redo_last(room: &mut RoomState) -> bool {
+    let Some(data) = room.redo_stack.pop() else {
+        return false;
+    };
+    room.undo_stack.push(current_snapshot(room));
+    if room.undo_stack.len() > 50 {
+        room.undo_stack.remove(0);
+    }
+    restore_from_snapshot(room, &data);
     true
 }
 
@@ -2069,6 +2089,33 @@ pub fn register(socket: &SocketRef, table: Arc<Table>) {
                     };
                     if !restored {
                         ack_error(ack, "Нечего отменять");
+                        return;
+                    }
+                    table.mark_dirty();
+                    broadcast_snapshot(&io, &table).await;
+                    let _ = ack.send(&json!({ "ok": true }));
+                }
+            },
+        );
+    }
+
+    {
+        let table = table.clone();
+        socket.on(
+            "redoDmAction",
+            move |socket: SocketRef, io: SocketIo, Data::<Value>(_data), ack: AckSender| {
+                let table = table.clone();
+                async move {
+                    if require_dm(&socket, &table).is_none() {
+                        ack_error(ack, "Это действие доступно только ДМ");
+                        return;
+                    }
+                    let restored = {
+                        let mut room = table.room.lock().unwrap();
+                        redo_last(&mut room)
+                    };
+                    if !restored {
+                        ack_error(ack, "Нечего возвращать");
                         return;
                     }
                     table.mark_dirty();

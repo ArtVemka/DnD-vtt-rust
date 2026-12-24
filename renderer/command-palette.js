@@ -119,8 +119,13 @@
     }
   }
 
+  let restoreFocusEl = null;
+
   function open() {
     if (!root) return;
+    // Фокус возвращаем на прежний элемент: Esc и клик по подложке закрывают
+    // палитру, и клавиатурный пользователь не должен терять позицию.
+    if (root.hidden) restoreFocusEl = document.activeElement;
     root.hidden = false;
     input.value = '';
     filtered = filter('');
@@ -133,6 +138,8 @@
   function close() {
     if (!root) return;
     root.hidden = true;
+    if (restoreFocusEl && document.contains(restoreFocusEl)) restoreFocusEl.focus();
+    restoreFocusEl = null;
   }
 
   function isOpen() {

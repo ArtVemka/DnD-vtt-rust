@@ -462,6 +462,22 @@
   animation: toast-in 0.2s ease;
 }
 
+.toast__action {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toast__action:hover {
+  background: var(--surface-3);
+}
+
 .toast--ok {
   border-left-color: var(--ok);
 }

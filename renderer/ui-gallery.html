@@ -69,6 +69,8 @@
       }
       .gal-card__head { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; border-bottom: 1px solid var(--line, #2c2c34); background: var(--surface-2, #1b1b21); }
       .gal-card__head span { font-size: 11px; color: var(--ink-faint, #888); }
+      .gal-palette { padding: 12px; background: color-mix(in srgb, var(--bg, #15151a) 55%, transparent); }
+      .gal-palette .cmd-palette__box { width: 100%; }
       .gal-block { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
       .gal-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .gal-panel { margin: 0 12px 12px; }
@@ -146,6 +148,21 @@
             </div>
           </div>
           <div class="toast gal-toast">Сохранено 12:04</div>
+          <div class="gal-palette">
+            <div class="cmd-palette__box" role="dialog" aria-label="Командная палитра">
+              <input class="cmd-palette__input" type="text" value="тум" readonly aria-label="Поиск команды" />
+              <div class="cmd-palette__list" role="listbox">
+                <div class="cmd-palette__row is-active" role="option">
+                  <span>Туман войны: вкл/выкл</span>
+                  <span class="cmd-palette__hint">туман · вкл · выкл</span>
+                </div>
+                <div class="cmd-palette__row" role="option">
+                  <span>Туман войны: сбросить</span>
+                  <span class="cmd-palette__hint">туман · сброс</span>
+                </div>
+              </div>
+            </div>
+          </div>
         `;
       }
 
