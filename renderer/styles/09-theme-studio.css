@@ -10,10 +10,8 @@
 :root {
   color-scheme: dark;
 
-  /* Компонентные токены: размеры, отступы и иконки. */
-  --space-2: 6px;
-  --space-3: 8px;
-  --space-4: 12px;
+  /* Компонентные токены: размеры и иконки. Шкала отступов --space-*
+     живёт в 01-tokens.css и здесь не дублируется. */
   --icon-size: 16px;
   --icon-stroke: 1.5;
   --preview-radius: 6px;
@@ -42,6 +40,10 @@
   --scene-shadow: #5f4f3c;
   --scene-glow: #fff;
   --shadow-press: rgba(45, 30, 15, 0.18);
+  /* Тени светлого тона: мягче и теплее, чем чёрные в тёмном тоне. */
+  --shadow-1: 0 1px 2px rgba(45, 30, 15, 0.14);
+  --shadow-2: 0 4px 16px rgba(45, 30, 15, 0.16);
+  --shadow-3: 0 12px 32px rgba(45, 30, 15, 0.22);
   --panel-shadow: 0 8px 22px rgba(45, 30, 15, 0.12);
   --title-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
   --title-glow: none;
@@ -189,7 +191,7 @@
   --border-strong: #b39a78;
   --text: #2b1c10;
   --text-dim: #6b5232;
-  --muted: #7d6a52;
+  --muted: #776448;
   --accent: #a35c14;
   --accent-hover: #8a4c10;
   --accent-soft: rgba(163, 92, 20, 0.14);
