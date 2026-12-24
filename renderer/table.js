@@ -6546,6 +6546,8 @@
       this.root.appendChild(search);
 
       const log = el('div', 'chat__log');
+      log.setAttribute('role', 'log');
+      log.setAttribute('aria-live', 'polite');
       this.log = log;
       this.root.appendChild(log);
 
@@ -7053,6 +7055,8 @@
       this.root.appendChild(this.hint);
 
       this.last = el('div', 'dice__last');
+      this.last.setAttribute('role', 'status');
+      this.last.setAttribute('aria-live', 'polite');
       this.last.hidden = true;
       this.root.appendChild(this.last);
 

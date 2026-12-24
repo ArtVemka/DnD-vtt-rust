@@ -8685,6 +8685,13 @@ const gridRow = el('div', 'settings__row');
         openShortcuts();
         return;
       }
+      // Ctrl+Z — отмена последнего действия мастера (undo-стек сервера).
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey
+        && event.key.toLowerCase() === 'z' && !typing && app.role === 'dm') {
+        event.preventDefault();
+        undoDmAction();
+        return;
+      }
       if (typing || event.ctrlKey || event.metaKey || event.altKey) return;
 
       // Стрелки двигают выбранную в бою фишку на клетку. Только когда карта
@@ -9125,6 +9132,14 @@ const gridRow = el('div', 'settings__row');
     desktop.onCampaignSaved(({ meta, reason }) => {
       app.campaign = meta;
       updateTableHeader();
+      // Отметка об автосохранении живёт рядом с названием кампании: отдельная
+      // кнопка «Сохранить» ушла в меню «⋯».
+      const saved = $('#table-saved');
+      if (saved && meta && meta.updatedAt) {
+        const time = new Date(meta.updatedAt);
+        saved.textContent = `Сохранено ${time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+        saved.hidden = false;
+      }
       // На пятнадцати секундах тост каждые пятнадцать секунд — шум, а не
       // новость: там автосохранение и так ожидаемо. Отметку в шапке не трогаем.
       if (reason === 'auto' && autosaveSeconds() >= 60) {

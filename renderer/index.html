@@ -228,6 +228,7 @@
           <div class="topbar__titles">
             <div id="table-campaign" class="topbar__title">Кампания</div>
             <div id="table-sub" class="topbar__sub muted">—</div>
+            <div id="table-saved" class="topbar__saved muted" hidden></div>
           </div>
         </div>
         <div class="topbar__right">
@@ -257,13 +258,13 @@
                     title="Настройки" aria-label="Настройки"><span class="btn__label">Настройки</span></button>
           </div>
           <div class="topbar__tools topbar__tools--actions" role="group" aria-label="Кампания">
-            <button id="btn-save-campaign" class="btn btn--ghost btn--tiny btn--icon" type="button"
-                    title="Сохранить кампанию" aria-label="Сохранить кампанию"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#i-save"/></svg><span class="btn__label">Сохранить</span></button>
             <div class="menu-wrap">
               <button id="btn-campaign-menu" class="btn btn--ghost btn--tiny btn--icon" type="button"
                       aria-haspopup="menu" aria-expanded="false" title="Прочие действия"
                       aria-label="Прочие действия">⋯</button>
               <div id="campaign-menu" class="menu-pop" hidden role="menu">
+                <button id="btn-save-campaign" class="menu-pop__item" type="button"
+                        role="menuitem">Сохранить кампанию</button>
                 <button id="btn-stop-host" class="menu-pop__item menu-pop__item--danger" type="button"
                         role="menuitem">Остановить стол</button>
               </div>

@@ -26,7 +26,7 @@
   /** Плотность интерфейса: «компакт» ужимает отступы и высоты для тесных экранов. */
   const DENSITY_KEY = 'dnd-table.density';
   /** Разрешённые масштабы: ступени выбраны так, чтобы интерфейс не разъезжался. */
-  const SCALES = [0.9, 1, 1.15, 1.3];
+  const SCALES = [0.9, 1, 1.1, 1.25];
   const DEFAULT_THEME = 'standart';
   const DEFAULT_TONE = 'dark';
 
